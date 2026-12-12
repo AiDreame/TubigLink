@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getSessionUser, unauthorized, forbidden } from "@/lib/session";
 
 // GET /api/user/payment-methods — List saved payment methods
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const userId = searchParams.get("userId");
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    const userId = user.id;
 
     if (!userId) {
       return NextResponse.json(
@@ -39,7 +42,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { userId, type, details } = body;
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    const userId = user.id;
+    const { type, details } = body;
 
     if (!userId || !type || !details) {
       return NextResponse.json(
@@ -126,7 +132,9 @@ export async function DELETE(req: NextRequest) {
       where: { id },
     });
 
-    if (!method) {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    if (!method || method.userId !== user.id) {
       return NextResponse.json(
         { success: false, error: "Payment method not found" },
         { status: 404 }

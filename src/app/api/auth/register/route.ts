@@ -16,6 +16,18 @@ export async function POST(req: Request) {
       );
     }
 
+    // Only customers and station providers may self-register. Never trust a role from the client.
+    if (role !== undefined && role !== "CUSTOMER" && role !== "PROVIDER") {
+      return NextResponse.json({ error: "Invalid role" }, { status: 400 });
+    }
+
+    if (typeof password !== "string" || password.length < 8) {
+      return NextResponse.json(
+        { error: "Password must be at least 8 characters" },
+        { status: 400 }
+      );
+    }
+
     // Check if phone already exists
     const existingUser = await prisma.user.findUnique({
       where: { phone },
@@ -38,7 +50,7 @@ export async function POST(req: Request) {
         phone,
         email: email || undefined,
         password: hashedPassword,
-        role: role || "CUSTOMER",
+        role: role === "PROVIDER" ? "PROVIDER" : "CUSTOMER",
       },
     });
 

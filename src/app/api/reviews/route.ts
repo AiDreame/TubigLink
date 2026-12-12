@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getSessionUser, unauthorized, forbidden, canManageStation } from "@/lib/session";
 
 // GET /api/reviews?stationId={id} — List reviews for a station
 export async function GET(req: NextRequest) {
@@ -36,7 +37,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { userId, stationId, orderId, rating, comment } = body;
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    const userId = user.id;
+    const { stationId, orderId, rating, comment } = body;
 
     if (!userId || !stationId || !orderId || !rating) {
       return NextResponse.json(
@@ -45,7 +49,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (rating < 1 || rating > 5) {
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       return NextResponse.json(
         { error: "Rating must be between 1 and 5" },
         { status: 400 }
@@ -54,7 +58,7 @@ export async function POST(req: NextRequest) {
 
     // Check if order exists and is delivered
     const order = await prisma.order.findUnique({ where: { id: orderId } });
-    if (!order || order.status !== "DELIVERED") {
+    if (!order || order.userId !== userId || order.stationId !== stationId || order.status !== "DELIVERED") {
       return NextResponse.json(
         { error: "Can only review delivered orders" },
         { status: 400 }

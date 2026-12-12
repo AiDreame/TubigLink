@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getSessionUser, unauthorized, forbidden, canManageStation } from "@/lib/session";
 
 // GET /api/orders/scheduled — List scheduled/recurring orders
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const userId = searchParams.get("userId");
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    const userId = user.id;
 
     if (!userId) {
       return NextResponse.json(
@@ -42,7 +45,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { userId, stationId, items, addressId, paymentMethod, notes, recurringDay } = body;
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    const userId = user.id;
+    const { stationId, items, addressId, paymentMethod, notes, recurringDay } = body;
 
     if (!userId || !stationId || !items?.length || !addressId || !recurringDay) {
       return NextResponse.json(
@@ -59,6 +65,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    for (const item of items) {
+      if (!Number.isInteger(item?.quantity) || item.quantity < 1 || item.quantity > 100) {
+        return NextResponse.json(
+          { success: false, error: "Each item quantity must be a whole number from 1 to 100" },
+          { status: 400 }
+        );
+      }
+    }
+    if (!(await prisma.address.findFirst({ where: { id: addressId, userId }, select: { id: true } }))) {
+      return NextResponse.json({ success: false, error: "Address not found" }, { status: 400 });
+    }
+
     // Calculate totals
     let subtotal = 0;
     const orderItems = [];
@@ -66,7 +84,7 @@ export async function POST(req: NextRequest) {
       const product = await prisma.product.findUnique({
         where: { id: item.productId },
       });
-      if (!product || !product.isAvailable) {
+      if (!product || !product.isAvailable || product.stationId !== stationId) {
         return NextResponse.json(
           { success: false, error: `Product ${item.productId} is not available` },
           { status: 400 }
@@ -146,6 +164,8 @@ export async function PUT(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
 
     if (!id) {
       return NextResponse.json(
@@ -160,10 +180,10 @@ export async function PUT(req: NextRequest) {
     // Validate the order exists and is recurring
     const existing = await prisma.order.findUnique({
       where: { id },
-      select: { id: true, orderType: true },
+      select: { id: true, orderType: true, userId: true },
     });
 
-    if (!existing) {
+    if (!existing || existing.userId !== user.id) {
       return NextResponse.json(
         { success: false, error: "Order not found" },
         { status: 404 }
@@ -274,6 +294,8 @@ export async function DELETE(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
 
     if (!id) {
       return NextResponse.json(
@@ -287,7 +309,7 @@ export async function DELETE(req: NextRequest) {
       select: { id: true, orderType: true, status: true, userId: true, stationId: true },
     });
 
-    if (!existing) {
+    if (!existing || existing.userId !== user.id) {
       return NextResponse.json(
         { success: false, error: "Order not found" },
         { status: 404 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import path from "path";
 import fs from "fs";
+import { getSessionUser, unauthorized, canManageStation } from "@/lib/session";
 
 const UPLOADS_DIR = path.join(process.cwd(), "uploads");
 
@@ -10,11 +11,21 @@ export async function GET(
   { params }: { params: { path: string[] } }
 ) {
   try {
+    // Uploaded files are compliance documents (IDs, permits, tax forms).
+    // Only the station's owner/staff and admins may read them.
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+
+    const stationId = params.path?.[0];
+    if (!stationId || !(await canManageStation(user, stationId))) {
+      return new NextResponse("Not Found", { status: 404 });
+    }
+
     const filePath = path.join(UPLOADS_DIR, ...params.path);
 
     // Prevent directory traversal
     const resolvedPath = path.resolve(filePath);
-    if (!resolvedPath.startsWith(path.resolve(UPLOADS_DIR))) {
+    if (!resolvedPath.startsWith(path.resolve(UPLOADS_DIR) + path.sep)) {
       return new NextResponse("Forbidden", { status: 403 });
     }
 
@@ -40,7 +51,9 @@ export async function GET(
     return new NextResponse(fileBuffer, {
       headers: {
         "Content-Type": contentType,
-        "Cache-Control": "public, max-age=31536000, immutable",
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Disposition": contentType === "application/pdf" || contentType.startsWith("image/") ? "inline" : "attachment",
       },
     });
   } catch (error) {

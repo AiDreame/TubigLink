@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getSessionUser, unauthorized, forbidden, canManageStation } from "@/lib/session";
 
 // POST /api/orders/[id]/reorder — Create a new order from a past order
 export async function POST(
@@ -7,6 +8,9 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
+const user = await getSessionUser();
+    if (!user) return unauthorized();
+
     // Fetch the original order with items
     const originalOrder = await prisma.order.findUnique({
       where: { id: params.id },
@@ -16,7 +20,7 @@ export async function POST(
       },
     });
 
-    if (!originalOrder) {
+    if (!originalOrder || originalOrder.userId !== user.id) {
       return NextResponse.json(
         { success: false, error: "Original order not found" },
         { status: 404 }

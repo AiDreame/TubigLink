@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getSessionUser, unauthorized, forbidden, ownsStation } from "@/lib/session";
 
 // GET /api/stations/[id] — Get station details with products and reviews
 export async function GET(
@@ -56,11 +57,32 @@ export async function PUT(
 ) {
   try {
     const { id } = params;
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    if (!(await ownsStation(user, id))) return forbidden();
+
     const body = await req.json();
+
+    // Only these profile fields may be edited here. Ownership, verification,
+    // ratings and featured status are never taken from the request.
+    const EDITABLE = [
+      "name", "description", "logo", "banner", "phone", "address", "barangay",
+      "city", "province", "latitude", "longitude", "deliveryFee", "minOrder",
+      "openingTime", "closingTime", "isActive",
+    ] as const;
+    const data: Record<string, unknown> = {};
+    for (const key of EDITABLE) {
+      if (body[key] !== undefined) data[key] = body[key];
+    }
+    for (const key of ["deliveryFee", "minOrder"]) {
+      if (data[key] !== undefined && (typeof data[key] !== "number" || (data[key] as number) < 0)) {
+        return NextResponse.json({ success: false, error: `Invalid ${key}` }, { status: 400 });
+      }
+    }
 
     const station = await prisma.station.update({
       where: { id },
-      data: body,
+      data,
     });
 
     return NextResponse.json({ success: true, data: station });

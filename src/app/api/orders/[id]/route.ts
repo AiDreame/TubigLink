@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { getSessionUser, unauthorized, forbidden, canManageStation } from "@/lib/session";
 
 // GET /api/orders/[id] — Get single order details
 export async function GET(
@@ -9,6 +10,8 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const order = await prisma.order.findUnique({
       where: { id: params.id },
       include: {
@@ -21,7 +24,7 @@ export async function GET(
       },
     });
 
-    if (!order) {
+    if (!order || (order.userId !== user.id && !(await canManageStation(user, order.stationId)))) {
       return NextResponse.json(
         { success: false, error: "Order not found" },
         { status: 404 }
@@ -44,6 +47,17 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    const existingOrder = await prisma.order.findUnique({
+      where: { id: params.id },
+      select: { stationId: true },
+    });
+    // Only the station (owner/staff) or an admin may change order status
+    if (!existingOrder || !(await canManageStation(user, existingOrder.stationId))) {
+      return forbidden();
+    }
+
     const body = await req.json();
     const { status } = body;
 

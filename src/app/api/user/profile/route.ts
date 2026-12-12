@@ -1,17 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getSessionUser, unauthorized, forbidden } from "@/lib/session";
 
 // GET /api/user/profile — Get user profile
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const userId = searchParams.get("userId");
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    const userId = user.id;
 
     if (!userId) {
       return NextResponse.json({ error: "User ID is required" }, { status: 400 });
     }
 
-    const user = await prisma.user.findUnique({
+    const profile = await prisma.user.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -27,11 +30,11 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    if (!user) {
+    if (!profile) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, data: user });
+    return NextResponse.json({ success: true, data: profile });
   } catch (error) {
     console.error("Profile fetch error:", error);
     return NextResponse.json(
@@ -45,13 +48,16 @@ export async function GET(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   try {
     const body = await req.json();
-    const { userId, name, email, avatar } = body;
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    const userId = user.id;
+    const { name, email, avatar } = body;
 
     if (!userId) {
       return NextResponse.json({ error: "User ID is required" }, { status: 400 });
     }
 
-    const user = await prisma.user.update({
+    const updated = await prisma.user.update({
       where: { id: userId },
       data: {
         ...(name && { name }),
@@ -68,7 +74,7 @@ export async function PUT(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ success: true, data: user });
+    return NextResponse.json({ success: true, data: updated });
   } catch (error) {
     console.error("Profile update error:", error);
     return NextResponse.json(

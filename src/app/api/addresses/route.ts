@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getSessionUser, unauthorized, forbidden } from "@/lib/session";
 
 // GET /api/addresses — Get user's saved addresses
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const userId = searchParams.get("userId");
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    const userId = user.id;
 
     if (!userId) {
       return NextResponse.json(
@@ -33,7 +36,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { userId, label, name, phone, street, barangay, city, province, zipCode, landmark, isDefault } = body;
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    const userId = user.id;
+    const { label, name, phone, street, barangay, city, province, zipCode, landmark, isDefault } = body;
 
     if (!userId || !name || !street || !barangay || !city) {
       return NextResponse.json(
@@ -88,6 +94,9 @@ export async function PUT(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    if (id && !(await prisma.address.findFirst({ where: { id, userId: user.id }, select: { id: true } }))) return forbidden();
 
     if (!id) {
       return NextResponse.json(
@@ -97,7 +106,8 @@ export async function PUT(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { label, name, phone, street, barangay, city, province, zipCode, landmark, isDefault, userId } = body;
+    const { label, name, phone, street, barangay, city, province, zipCode, landmark, isDefault } = body;
+    const userId = user.id;
 
     // If setting as default, unset other defaults for this user
     if (isDefault && userId) {
@@ -139,6 +149,9 @@ export async function PATCH(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    if (id && !(await prisma.address.findFirst({ where: { id, userId: user.id }, select: { id: true } }))) return forbidden();
 
     if (!id) {
       return NextResponse.json(
@@ -150,9 +163,9 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
 
     // If setting as default, unset other defaults for this user
-    if (body.isDefault && body.userId) {
+    if (body.isDefault) {
       await prisma.address.updateMany({
-        where: { userId: body.userId, isDefault: true, id: { not: id } },
+        where: { userId: user.id, isDefault: true, id: { not: id } },
         data: { isDefault: false },
       });
     }
@@ -189,6 +202,9 @@ export async function DELETE(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    if (id && !(await prisma.address.findFirst({ where: { id, userId: user.id }, select: { id: true } }))) return forbidden();
 
     if (!id) {
       return NextResponse.json(

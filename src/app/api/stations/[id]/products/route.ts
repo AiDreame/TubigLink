@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getSessionUser, unauthorized, forbidden, ownsStation } from "@/lib/session";
 
 // GET /api/stations/[id]/products — Get all products for a station
 export async function GET(
@@ -28,10 +29,14 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    if (!(await ownsStation(user, params.id))) return forbidden();
+
     const body = await req.json();
     const { name, type, size, price, stock, description } = body;
 
-    if (!name || !price) {
+    if (!name || typeof price !== "number" || price <= 0) {
       return NextResponse.json(
         { error: "Product name and price are required" },
         { status: 400 }

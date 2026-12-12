@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getSessionUser, unauthorized, canManageStation } from "@/lib/session";
 
 /**
  * GET /api/payments/check/[id]
@@ -11,6 +12,9 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+
     const orderId = params.id;
 
     if (!orderId) {
@@ -28,10 +32,12 @@ export async function GET(
         paymentMethod: true,
         status: true,
         total: true,
+        userId: true,
+        stationId: true,
       },
     });
 
-    if (!order) {
+    if (!order || (order.userId !== user.id && !(await canManageStation(user, order.stationId)))) {
       return NextResponse.json(
         { success: false, error: "Order not found" },
         { status: 404 }
@@ -40,7 +46,13 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
-      data: order,
+      data: {
+        id: order.id,
+        paymentStatus: order.paymentStatus,
+        paymentMethod: order.paymentMethod,
+        status: order.status,
+        total: order.total,
+      },
     });
   } catch (error) {
     console.error("Payment status check error:", error);

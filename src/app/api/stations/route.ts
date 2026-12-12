@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getSessionUser, unauthorized } from "@/lib/session";
 
 // GET /api/stations — List all active stations with optional filters
 export async function GET(req: NextRequest) {
@@ -70,10 +71,14 @@ export async function GET(req: NextRequest) {
 // POST /api/stations — Create a new station (PROVIDER only)
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { userId, name, address, barangay, city, province, phone } = body;
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) return unauthorized();
+    const userId = sessionUser.id;
 
-    if (!userId || !name) {
+    const body = await req.json();
+    const { name, address, barangay, city, province, phone } = body;
+
+    if (!name) {
       return NextResponse.json(
         { error: "User ID and station name are required" },
         { status: 400 }

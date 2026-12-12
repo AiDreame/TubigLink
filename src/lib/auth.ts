@@ -37,16 +37,13 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        // For demo/development, allow login without password
-        // In production, verify against bcrypt password
-        if (user.password) {
-          const isValid = await bcrypt.compare(
-            credentials.password || "",
-            user.password
-          );
-          if (!isValid) {
-            throw new Error("Invalid credentials");
-          }
+        // Always require a valid password. Accounts without one cannot log in.
+        if (!user.password || !credentials.password) {
+          throw new Error("Invalid credentials");
+        }
+        const isValid = await bcrypt.compare(credentials.password, user.password);
+        if (!isValid) {
+          throw new Error("Invalid credentials");
         }
 
         return {
