@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Search, SlidersHorizontal, MapPin, X, Loader2, ArrowLeft, Home } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -34,7 +34,7 @@ const STATION_SORT_OPTIONS: { label: string; key: StationSortKey }[] = [
 
 export default function StationsPage() {
   const router = useRouter();
-  const { selectedCity, selectedProvince, selectedCityProvince, setCity, setProvince } = useCityStore();
+  const { selectedCity, selectedProvince, selectedCityProvince, nearMe, areaChosen, setCity, setProvince, setNearMe } = useCityStore();
   // The committed text search (set when the user submits the search bar).
   const [searchQuery, setSearchQuery] = useState("");
   // When the chosen city has no stations yet: stations elsewhere in its province.
@@ -42,11 +42,17 @@ export default function StationsPage() {
   const [ready, setReady] = useState(false);
   const [stations, setStations] = useState<StationWithProducts[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Which search the shown results belong to; until they match the current
+  // one, the page says "Searching…" instead of a stale count for a new place.
+  const [resultsKey, setResultsKey] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
   const [totalCount, setTotalCount] = useState(0);
   const [sortKey, setSortKey] = useState<StationSortKey>("recommended");
   const [userLoc, setUserLoc] = useState<{ lat: number; lng: number } | null>(null);
+  const [locState, setLocState] = useState<"pending" | "found" | "off">("pending");
+  const urlHadArea = useRef(false);
+  const requestId = useRef(0);
 
   // Honor deep links: ?province=X selects the whole province (clearing any
   // city), ?city=X selects a city (clearing any province). Runs when the
@@ -55,7 +61,9 @@ export default function StationsPage() {
     const sp = new URLSearchParams(window.location.search);
     const prov = sp.get("province");
     const city = sp.get("city");
-    if (city) setCity(city === "Nationwide" ? "" : city, undefined, prov || undefined);
+    urlHadArea.current = !!(city || prov || sp.get("near"));
+    if (sp.get("near")) setNearMe(true);
+    else if (city) setCity(city === "Nationwide" ? "" : city, undefined, prov || undefined);
     else if (prov) setProvince(prov);
     const q = sp.get("query");
     if (q) setSearchQuery(q.slice(0, 100));
@@ -68,31 +76,57 @@ export default function StationsPage() {
   // Request the device position once; cached for "Nearest" sorting via
   // haversineKm. If denied/unavailable, sortStations degrades gracefully.
   useEffect(() => {
-    if (typeof navigator === "undefined" || !("geolocation" in navigator)) return;
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setLocState("off");
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
-      (pos) => setUserLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => {},
+      (pos) => {
+        setUserLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocState("found");
+      },
+      () => setLocState("off"),
       { maximumAge: 300000, timeout: 8000 }
     );
   }, []);
+
+  // First visit, no area picked yet and the location is known: show the
+  // stations nearest the visitor instead of the default city.
+  useEffect(() => {
+    if (ready && locState === "found" && !areaChosen && !urlHadArea.current) setNearMe(true);
+  }, [ready, locState, areaChosen, setNearMe]);
 
   useEffect(() => {
     if (!ready) return; // wait until URL parameters are applied
     fetchStations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, selectedCity, selectedProvince, selectedCityProvince, activeFilter, searchQuery]);
+  }, [ready, selectedCity, selectedProvince, selectedCityProvince, activeFilter, searchQuery, nearMe, nearMe ? locState : null, nearMe ? userLoc : null]);
 
   // "All of {province}" label for province selections, else the city (or nationwide).
-  const areaLabel = selectedProvince
-    ? `All of ${selectedProvince}`
-    : selectedCity || "Nationwide";
+  const nearYou = nearMe && locState === "found";
+  const viewKey = [selectedCity, selectedProvince, selectedCityProvince, activeFilter, searchQuery, nearMe, nearMe ? locState : ""].join("|");
+  const showLoading = isLoading || resultsKey !== viewKey;
   // Short copy for "N stations in {area}" headings.
-  const areaShort = selectedProvince || selectedCity || "the Philippines";
+  const areaShort = nearYou ? "your area" : selectedProvince || selectedCity || "the Philippines";
+  const areaPhrase = nearYou ? "near you" : `in ${areaShort}`;
+  const areaLabel = nearMe
+    ? "Near me"
+    : selectedProvince
+      ? `All of ${selectedProvince}`
+      : selectedCity || "Nationwide";
 
   const fetchStations = async () => {
+    const myRequest = ++requestId.current;
+    const myKey = viewKey;
     setIsLoading(true);
+    // "Near me" waits for the location; if it is off, it shows the whole country.
+    if (nearMe && locState === "pending") return;
     try {
       const params = new URLSearchParams();
+      if (nearMe && userLoc) {
+        params.append("lat", userLoc.lat.toFixed(4));
+        params.append("lng", userLoc.lng.toFixed(4));
+      }
       if (searchQuery) params.append("query", searchQuery);
       if (activeFilter) params.append("type", activeFilter);
       if (selectedProvince) params.append("province", selectedProvince);
@@ -103,6 +137,7 @@ export default function StationsPage() {
 
       const res = await fetch(`/api/stations?${params.toString()}`);
       const data = await res.json();
+      if (myRequest !== requestId.current) return; // a newer search replaced this one
       setStations(data.data || []);
       setTotalCount(data.total || 0);
 
@@ -114,11 +149,16 @@ export default function StationsPage() {
         const nd = await fetch(`/api/stations?${np.toString()}`).then((r) => r.json()).catch(() => null);
         near = nd?.data || [];
       }
+      if (myRequest !== requestId.current) return;
       setNearby(near);
+      setResultsKey(myKey);
+      setIsLoading(false);
     } catch (error) {
       console.error("Failed to fetch stations", error);
-    } finally {
-      setIsLoading(false);
+      if (myRequest === requestId.current) {
+        setResultsKey(myKey);
+        setIsLoading(false);
+      }
     }
   };
 
@@ -175,6 +215,10 @@ export default function StationsPage() {
                 textScopeLabel={areaShort}
                 onPlace={handlePlace}
                 onText={(text) => setSearchQuery(text)}
+                onNearMe={() => {
+                  setSearchQuery("");
+                  setNearMe(true);
+                }}
               />
               <Button
                 type="button"
@@ -226,17 +270,22 @@ export default function StationsPage() {
       </div>
 
       <main className="max-w-7xl mx-auto px-4 py-6">
+        {nearMe && locState === "off" && (
+          <div role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-900 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+            Location is off, so we can&apos;t tell which stations are nearest. Allow location for this site in your browser, or search for your city above.
+          </div>
+        )}
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-lg lg:text-xl font-bold text-foreground">
-            {isLoading ? "Searching..." : `${totalCount} station${totalCount !== 1 ? 's' : ''} in ${areaShort}`}
+            {showLoading ? (nearMe && locState === "pending" ? "Finding stations near you..." : "Searching...") : `${totalCount} station${totalCount !== 1 ? 's' : ''} ${areaPhrase}`}
           </h1>
           <div className="flex items-center gap-1 text-xs text-muted-foreground">
             <MapPin className="h-3 w-3" />
-            <span>{areaShort}, PH</span>
+            <span>{nearYou ? "Nearest first" : `${areaShort}, PH`}</span>
           </div>
         </div>
 
-        {isLoading ? (
+        {showLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="bg-card rounded-2xl border border-border p-4 space-y-3">
@@ -244,6 +293,13 @@ export default function StationsPage() {
                 <Skeleton className="h-5 w-3/4" />
                 <Skeleton className="h-4 w-1/2" />
               </div>
+            ))}
+          </div>
+        ) : sortedStations.length > 0 && nearYou ? (
+          // Near me: one list, strictly nearest first (no featured section on top).
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {sortedStations.map((station) => (
+              <StationCard key={station.id} station={station} distanceKm={distances[station.id]} />
             ))}
           </div>
         ) : sortedStations.length > 0 ? (
@@ -257,7 +313,7 @@ export default function StationsPage() {
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {sortedStations.filter(s => s.isFeatured).map((station) => (
-                    <StationCard key={station.id} station={station} />
+                    <StationCard key={station.id} station={station} distanceKm={distances[station.id]} />
                   ))}
                 </div>
               </div>
@@ -273,7 +329,7 @@ export default function StationsPage() {
                 )}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {sortedStations.filter(s => !s.isFeatured).map((station) => (
-                    <StationCard key={station.id} station={station} />
+                    <StationCard key={station.id} station={station} distanceKm={distances[station.id]} />
                   ))}
                 </div>
               </div>
@@ -285,7 +341,7 @@ export default function StationsPage() {
               <Search className="h-10 w-10 text-muted-foreground/50" />
             </div>
             <h2 className="text-xl font-bold text-foreground">
-              {searchQuery ? `No stations matching “${searchQuery}” in ${areaShort}` : `No stations in ${areaShort} yet`}
+              {searchQuery ? `No stations matching “${searchQuery}” ${areaPhrase}` : `No stations ${areaPhrase} yet`}
             </h2>
             <p className="text-muted-foreground mt-1">
               {nearby.length > 0
@@ -310,7 +366,7 @@ export default function StationsPage() {
                   Search all of {selectedCityProvince}
                 </Button>
               )}
-              {(selectedCity || selectedProvince) && (
+              {(selectedCity || selectedProvince || nearMe) && (
                 <Button className="rounded-xl bg-blue-600 hover:bg-blue-700" onClick={() => setCity("")}>
                   Search all of the Philippines
                 </Button>
@@ -323,7 +379,7 @@ export default function StationsPage() {
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {nearby.map((station) => (
-                    <StationCard key={station.id} station={station} />
+                    <StationCard key={station.id} station={station} distanceKm={distances[station.id]} />
                   ))}
                 </div>
               </div>

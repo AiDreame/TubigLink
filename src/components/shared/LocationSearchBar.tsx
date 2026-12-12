@@ -7,7 +7,7 @@
 // ("Cebu", "Davao", "San Jose, Batangas"); otherwise it searches the text.
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { MapPin, Search, Map as MapIcon, Store } from "lucide-react";
+import { LocateFixed, MapPin, Search, Map as MapIcon, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { normalizeSearchKey, regionName, searchCities } from "@/lib/ph-locations";
 import { SEARCHABLE_PROVINCES, provinceKey, resolvePlace } from "@/lib/location-match";
@@ -18,6 +18,7 @@ export type LocationPick =
   | { type: "province"; province: string; region: string };
 
 type Suggestion =
+  | { kind: "near" }
   | { kind: "place"; pick: LocationPick; title: string; subtitle: string }
   | { kind: "text"; text: string };
 
@@ -29,15 +30,17 @@ interface LocationSearchBarProps {
   textScopeLabel?: string;
   onPlace: (pick: LocationPick) => void;
   onText: (text: string) => void;
+  /** When set, the list starts with "Stations near me" (uses the device location). */
+  onNearMe?: () => void;
   className?: string;
 }
 
 const MAX_PROVINCES = 3;
 const MAX_CITIES = 7;
 
-function buildSuggestions(q: string): Suggestion[] {
+function buildSuggestions(q: string, withNear: boolean): Suggestion[] {
   const key = normalizeSearchKey(q);
-  if (!key) return [];
+  if (!key) return withNear ? [{ kind: "near" }] : [];
   const pk = provinceKey(q);
   const provinces = SEARCHABLE_PROVINCES.filter((p) => {
     const k = provinceKey(p.name);
@@ -60,6 +63,7 @@ function buildSuggestions(q: string): Suggestion[] {
   // Exact city matches first, then provinces, then the rest of the cities.
   const exactCities = cities.filter((s) => s.kind === "place" && normalizeSearchKey(s.title) === key);
   const otherCities = cities.filter((s) => !exactCities.includes(s));
+  // Once something is typed, the places come first; "near me" is offered on an empty box.
   return [...exactCities, ...provinces, ...otherCities, { kind: "text", text: q.trim() }];
 }
 
@@ -70,6 +74,7 @@ export function LocationSearchBar({
   textScopeLabel = "the Philippines",
   onPlace,
   onText,
+  onNearMe,
   className,
 }: LocationSearchBarProps) {
   const [value, setValue] = useState(defaultValue);
@@ -88,12 +93,15 @@ export function LocationSearchBar({
     return () => document.removeEventListener("mousedown", onDown);
   }, []);
 
-  const suggestions = useMemo(() => buildSuggestions(value), [value]);
+  const suggestions = useMemo(() => buildSuggestions(value, !!onNearMe), [value, onNearMe]);
 
   const choose = (s: Suggestion) => {
     setOpen(false);
     setActive(-1);
-    if (s.kind === "place") {
+    if (s.kind === "near") {
+      setValue("");
+      onNearMe?.();
+    } else if (s.kind === "place") {
       setValue("");
       onPlace(s.pick);
     } else {
@@ -170,7 +178,7 @@ export function LocationSearchBar({
               setOpen(true);
               setActive(-1);
             }}
-            onFocus={() => value && setOpen(true)}
+            onFocus={() => (value || onNearMe) && setOpen(true)}
             onKeyDown={onKeyDown}
             className={cn(
               "flex-1 outline-none text-sm min-w-0",
@@ -196,7 +204,7 @@ export function LocationSearchBar({
         >
           {suggestions.map((s, i) => (
             <li
-              key={s.kind === "place" ? `${s.pick.type}-${s.title}-${s.subtitle}` : "text"}
+              key={s.kind === "place" ? `${s.pick.type}-${s.title}-${s.subtitle}` : s.kind}
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
@@ -204,14 +212,22 @@ export function LocationSearchBar({
                 e.preventDefault();
                 choose(s);
               }}
-              onMouseEnter={() => setActive(i)}
+              onMouseMove={() => i !== active && setActive(i)}
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 cursor-pointer text-sm",
                 i === active ? "bg-blue-50 dark:bg-blue-950/40" : "",
                 s.kind === "text" && "border-t border-border"
               )}
             >
-              {s.kind === "place" ? (
+              {s.kind === "near" ? (
+                <>
+                  <LocateFixed className="h-4 w-4 text-blue-600 shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block font-medium text-blue-600 dark:text-blue-400">Stations near me</span>
+                    <span className="block text-xs text-muted-foreground">Uses your current location</span>
+                  </span>
+                </>
+              ) : s.kind === "place" ? (
                 <>
                   {s.pick.type === "province" ? (
                     <MapIcon className="h-4 w-4 text-blue-500 shrink-0" />

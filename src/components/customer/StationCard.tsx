@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { MapPin, Star, Clock, Info } from "lucide-react";
+import { formatDistance } from "@/lib/station-utils";
 import { Badge } from "@/components/ui/badge";
 import { StationWithProducts } from "@/types";
 
 interface StationCardProps {
   station: Partial<StationWithProducts>;
+  /** Distance from the visitor's real location, when known. */
+  distanceKm?: number | null;
 }
 
-export function StationCard({ station }: StationCardProps) {
+export function StationCard({ station, distanceKm }: StationCardProps) {
   return (
     <Link
       href={`/stations/${station.slug || station.id}`}
@@ -51,7 +54,8 @@ export function StationCard({ station }: StationCardProps) {
             </h3>
             <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
               <MapPin className="h-3 w-3" aria-hidden="true" />
-              {station.barangay}, {station.city}
+              {[station.barangay, station.city].filter(Boolean).join(", ")}
+              {distanceKm != null && <span className="font-medium text-blue-600 dark:text-blue-400"> · {formatDistance(distanceKm)} away</span>}
             </p>
           </div>
           <div className="flex items-center gap-1 bg-yellow-50 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-2 py-0.5 rounded-lg text-xs font-bold">

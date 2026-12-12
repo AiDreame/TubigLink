@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { MapPin, ChevronDown } from "lucide-react";
+import { MapPin, ChevronDown, LocateFixed } from "lucide-react";
 import { useCityStore } from "@/hooks/use-city";
 import { CityPickerPanel, type CitySelection } from "@/components/shared/CityCombobox";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ interface CitySelectorProps {
 }
 
 export function CitySelector({ variant = "compact", onChange }: CitySelectorProps) {
-  const { selectedCity, selectedProvince, setCity, setProvince } = useCityStore();
+  const { selectedCity, selectedProvince, nearMe, setCity, setProvince, setNearMe } = useCityStore();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -49,9 +49,17 @@ export function CitySelector({ variant = "compact", onChange }: CitySelectorProp
   };
 
   // Displayed service-area label: province selection wins over city.
-  const areaLabel = selectedProvince
-    ? `All of ${selectedProvince}`
-    : selectedCity || "Nationwide";
+  const areaLabel = nearMe
+    ? "Near me"
+    : selectedProvince
+      ? `All of ${selectedProvince}`
+      : selectedCity || "Nationwide";
+
+  const handleNearMe = () => {
+    setNearMe(true);
+    setIsOpen(false);
+    onChange?.("");
+  };
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -75,6 +83,16 @@ export function CitySelector({ variant = "compact", onChange }: CitySelectorProp
       {isOpen && (
         <div className="absolute left-0 top-full mt-1 z-50">
           <div className="w-80 bg-card rounded-2xl shadow-2xl border border-border overflow-hidden">
+            {/* Near me option (device location) */}
+            <button
+              type="button"
+              onClick={handleNearMe}
+              className="w-full text-left px-3 py-2.5 text-sm transition-colors flex items-center gap-2 font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 border-b border-border"
+            >
+              <LocateFixed className="h-4 w-4" />
+              <span>Near me</span>
+              {nearMe && <span className="ml-auto text-[10px] text-blue-500 font-bold">✓</span>}
+            </button>
             {/* Nationwide option */}
             <button
               type="button"
@@ -83,7 +101,7 @@ export function CitySelector({ variant = "compact", onChange }: CitySelectorProp
             >
               <span className="text-lg">🇵🇭</span>
               <span>Nationwide — All Cities</span>
-              {selectedCity === "" && !selectedProvince && (
+              {selectedCity === "" && !selectedProvince && !nearMe && (
                 <span className="ml-auto text-[10px] text-blue-500 font-bold">✓</span>
               )}
             </button>

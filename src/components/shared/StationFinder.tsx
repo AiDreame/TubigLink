@@ -1,6 +1,9 @@
 "use client";
 
 import { useCityStore } from "@/hooks/use-city";
+import { areaCenter } from "@/lib/area-center";
+
+const NO_DISTANCES: Record<string, number> = {};
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -57,6 +60,7 @@ function openBadge(open: boolean | null) {
 
 export default function StationFinder({ stations, selectedCity, selectedProvince, isLoading }: StationFinderProps) {
   const selectedCityProvince = useCityStore((s) => s.selectedCityProvince);
+  const nearMe = useCityStore((s) => s.nearMe);
   const areaShort = selectedProvince || selectedCity || "";
   const [query, setQuery] = useState("");
   const [waterType, setWaterType] = useState<string | null>(null);
@@ -76,13 +80,18 @@ export default function StationFinder({ stations, selectedCity, selectedProvince
     let cancelled = false;
     setLocStatus({ state: "loading" });
     setBannerDismissed(false);
-    getUserGeoWithFallback(selectedCity).then(({ loc, status }) => {
+    const center = areaCenter(
+      { city: selectedCity, cityProvince: selectedCityProvince, province: selectedProvince },
+      stations
+    );
+    getUserGeoWithFallback(selectedCity || selectedProvince || "", center).then(({ loc, status }) => {
       if (cancelled) return;
       setUserLoc(loc);
       setLocStatus(status);
     });
     return () => { cancelled = true; };
-  }, [selectedCity, selectedProvince]);
+    // Re-run once stations arrive so the area centre can use their coordinates.
+  }, [selectedCity, selectedProvince, selectedCityProvince, stations.length > 0]);
 
   const distances = useMemo(() => {
     const d: Record<string, number> = {};
@@ -107,8 +116,11 @@ export default function StationFinder({ stations, selectedCity, selectedProvince
       if (openNowOnly && isOpenNow(s.openingTime, s.closingTime) !== true) return false;
       return true;
     });
+    // Without a real location, "nearest" still orders by distance from the
+    // chosen area's centre, but no "km away" is shown (it would be false).
     return sortStations(rows, sort, { distances });
   }, [stations, query, waterType, featuredOnly, openNowOnly, sort, distances]);
+  const shownDistances = locStatus.state === "found" ? distances : NO_DISTANCES;
 
   const hasActiveFilters = query.trim() !== "" || waterType !== null || featuredOnly || openNowOnly;
   const clearFilters = () => {
@@ -133,7 +145,7 @@ export default function StationFinder({ stations, selectedCity, selectedProvince
           <h2 className="text-2xl font-bold text-foreground">Find water stations</h2>
           <p className="text-sm text-muted-foreground mt-1">
             {isLoading ? "Loading stations…" : `${filtered.length} station${filtered.length === 1 ? "" : "s"}${areaShort ? ` near ${areaShort}` : " nationwide"}`}
-            {locStatus.state === "found" && userLoc && " · sorted nearest first"}
+            {locStatus.state === "found" && userLoc && " · nearest to you first"}
           </p>
         </div>
         {/* Mobile list/map toggle */}
@@ -158,7 +170,7 @@ export default function StationFinder({ stations, selectedCity, selectedProvince
       {showBanner && (
         <div className="mb-4 flex items-start gap-2 rounded-xl border border-yellow-200 bg-yellow-50 dark:border-yellow-900 dark:bg-yellow-950/40 px-3 py-2 text-xs text-yellow-800 dark:text-yellow-200">
           <MapPin className="h-4 w-4 shrink-0 mt-0.5" aria-hidden />
-          <p className="flex-1">{(locStatus as { message: string }).message} Enable location for exact distances.</p>
+          <p className="flex-1">{(locStatus as { message: string }).message} Turn on location to see the stations nearest you.</p>
           <button
             onClick={() => setBannerDismissed(true)}
             aria-label="Dismiss location message"
@@ -303,7 +315,7 @@ export default function StationFinder({ stations, selectedCity, selectedProvince
           ) : (
             <ol className="space-y-3 md:max-h-[560px] md:overflow-y-auto md:pr-1">
               {filtered.map((s) => {
-                const dist = distances[s.id];
+                const dist = shownDistances[s.id];
                 const open = isOpenNow(s.openingTime, s.closingTime);
                 const reviews = s.totalReviews ?? s._count?.reviews ?? 0;
                 const selected = selectedId === s.id;
@@ -335,7 +347,7 @@ export default function StationFinder({ stations, selectedCity, selectedProvince
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs">
                           <span className="flex items-center gap-1 font-medium text-blue-700 dark:text-blue-300">
                             <Navigation className="h-3 w-3" aria-hidden />
-                            {dist != null ? formatDistance(dist) : locStatus.state === "loading" ? "…" : "—"}
+                            {dist != null ? formatDistance(dist) : locStatus.state === "loading" ? "…" : s.city || "—"}
                           </span>
                           <span className="flex items-center gap-1 text-yellow-600 dark:text-yellow-400">
                             <Star className="h-3 w-3 fill-current" aria-hidden />
@@ -369,7 +381,9 @@ export default function StationFinder({ stations, selectedCity, selectedProvince
           {filtered.length > 0 && (
             <Link
               href={
-                selectedProvince
+                nearMe
+                  ? "/stations?near=1"
+                  : selectedProvince
                   ? `/stations?province=${encodeURIComponent(selectedProvince)}`
                   : selectedCity
                     ? `/stations?city=${encodeURIComponent(selectedCity)}${selectedCityProvince ? `&province=${encodeURIComponent(selectedCityProvince)}` : ""}`
@@ -389,7 +403,7 @@ export default function StationFinder({ stations, selectedCity, selectedProvince
             selectedCity={selectedCity}
             userLocation={userLoc}
             locationStatus={locStatus}
-            distances={distances}
+            distances={shownDistances}
             focusRequest={focusRequest}
             onMarkerSelect={setSelectedId}
             className="w-full h-[320px] md:h-[560px] rounded-2xl border shadow-md z-0"

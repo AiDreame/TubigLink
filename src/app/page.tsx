@@ -30,7 +30,7 @@ import { CustomerDashboard } from "@/components/customer/Dashboard";
 // Home page component — landing screen for AquaLink PH
 export default function HomePage() {
   const { data: session, status } = useSession();
-  const { selectedCity, selectedProvince, selectedCityProvince, selectedRegion, getRegionTagline } = useCityStore();
+  const { selectedCity, selectedProvince, selectedCityProvince, selectedRegion, nearMe, getRegionTagline } = useCityStore();
   const [featuredStations, setFeaturedStations] = useState<any[]>([]);
   const [allMapStations, setAllMapStations] = useState<any[]>([]);
   const [platformStats, setPlatformStats] = useState<{ stations: number; orders: number; cities: number; customers: number } | null>(null);
@@ -106,6 +106,9 @@ export default function HomePage() {
     }
     window.location.href = `/stations?${p.toString()}`;
   };
+  const handleNearMe = () => {
+    window.location.href = "/stations?near=1";
+  };
   const handleText = (text: string) => {
     window.location.href = text
       ? `/stations?city=Nationwide&query=${encodeURIComponent(text)}`
@@ -115,7 +118,9 @@ export default function HomePage() {
   const regionInfo = CITIES_BY_REGION[selectedRegion];
   const isNationwide = !selectedCity && !selectedProvince;
   const areaShort = selectedProvince || selectedCity || "";
-  const areaParam = selectedProvince
+  const areaParam = nearMe
+    ? "near=1"
+    : selectedProvince
     ? `province=${encodeURIComponent(selectedProvince)}`
     : selectedCity
       ? `city=${encodeURIComponent(selectedCity)}${selectedCityProvince ? `&province=${encodeURIComponent(selectedCityProvince)}` : ""}`
@@ -215,6 +220,7 @@ export default function HomePage() {
                       className="max-w-xl mt-3"
                       onPlace={handlePlace}
                       onText={handleText}
+                      onNearMe={handleNearMe}
                     />
                   </div>
                 </div>
@@ -326,7 +332,7 @@ export default function HomePage() {
 
                     {/* Search Bar */}
                     <div className="max-w-xl">
-                      <LocationSearchBar variant="hero" onPlace={handlePlace} onText={handleText} />
+                      <LocationSearchBar variant="hero" onPlace={handlePlace} onText={handleText} onNearMe={handleNearMe} />
                       <div className="flex items-center gap-2 mt-2">
                         {/* The selector already reads "Service area: …"; showing it twice was redundant. */}
                         <CitySelector variant="hero" />

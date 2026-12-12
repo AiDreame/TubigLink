@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { normalizeCityName } from "@/lib/ph-locations";
 import { inCity, inProvince, matchesQuery, stationRegionId } from "@/lib/location-match";
+import { haversineKm } from "@/lib/station-utils";
 
 // GET /api/stations — List all active stations with optional filters
 export async function GET(req: NextRequest) {
@@ -18,6 +19,15 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(Math.max(1, Math.floor(Number(searchParams.get("limit")) || 20)), 50);
     const page = Math.max(1, Math.floor(Number(searchParams.get("page")) || 1));
     const region = searchParams.get("region");
+    // Optional visitor position: sort by distance, nearest first.
+    const latN = Number(searchParams.get("lat"));
+    const lngN = Number(searchParams.get("lng"));
+    const near =
+      searchParams.has("lat") && searchParams.has("lng") &&
+      Number.isFinite(latN) && Number.isFinite(lngN) &&
+      Math.abs(latN) <= 90 && Math.abs(lngN) <= 180
+        ? { lat: latN, lng: lngN }
+        : null;
 
     // Database-side filters (exact fields). Location and text matching run
     // below in code, because SQLite cannot compare accent-insensitively and
@@ -33,7 +43,7 @@ export async function GET(req: NextRequest) {
 
     const candidates = await prisma.station.findMany({
       where,
-      select: { id: true, name: true, description: true, barangay: true, city: true, province: true },
+      select: { id: true, name: true, description: true, barangay: true, city: true, province: true, latitude: true, longitude: true },
       orderBy: [{ isFeatured: "desc" }, { rating: "desc" }, { id: "asc" }],
       take: 10000,
     });
@@ -46,6 +56,17 @@ export async function GET(req: NextRequest) {
       if (query && !matchesQuery(s, query)) return false;
       return true;
     });
+
+    const distanceById = new Map<string, number>();
+    if (near) {
+      for (const s of matched) {
+        if (s.latitude != null && s.longitude != null) {
+          distanceById.set(s.id, haversineKm(near.lat, near.lng, s.latitude, s.longitude));
+        }
+      }
+      // Stable sort: stations without coordinates keep their order at the end.
+      matched.sort((a, b) => (distanceById.get(a.id) ?? Infinity) - (distanceById.get(b.id) ?? Infinity));
+    }
 
     const total = matched.length;
     const pageIds = matched.slice((page - 1) * limit, page * limit).map((s) => s.id);
@@ -63,7 +84,10 @@ export async function GET(req: NextRequest) {
         })
       : [];
     const byId = new Map(rows.map((r) => [r.id, r]));
-    const stations = pageIds.map((id) => byId.get(id)).filter(Boolean);
+    const stations = pageIds
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((st) => (near ? { ...st!, distanceKm: distanceById.get(st!.id) ?? null } : st));
 
     return NextResponse.json({
       success: true,

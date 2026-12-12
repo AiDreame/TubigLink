@@ -5,6 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapPin, Navigation, Loader2 } from "lucide-react";
 import { formatDistance, isOpenNow, type FinderStation } from "@/lib/station-utils";
+import { PH_CENTER, knownCityCenter, type AreaCenter } from "@/lib/area-center";
 
 // Fix default marker icon path issue in bundlers
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
@@ -26,7 +27,8 @@ export interface UserGeo {
 export type LocationStatus =
   | { state: "loading" }
   | { state: "found" }
-  | { state: "fallback"; message: string };
+  /** Location unavailable: `loc` is the chosen area's centre, not the visitor. */
+  | { state: "fallback"; message: string; zoom?: number };
 
 interface StationMapProps {
   stations: FinderStation[];
@@ -45,39 +47,6 @@ interface StationMapProps {
   className?: string;
 }
 
-// City center coordinates for fallback when geolocation fails
-const CITY_COORDS: Record<string, { lat: number; lng: number }> = {
-  // Metro Manila
-  "Manila": { lat: 14.5995, lng: 120.9842 },
-  "Quezon City": { lat: 14.6760, lng: 121.0437 },
-  "Makati": { lat: 14.5547, lng: 121.0244 },
-  "Taguig": { lat: 14.5176, lng: 121.0509 },
-  "Pasig": { lat: 14.5608, lng: 121.0775 },
-  "Mandaluyong": { lat: 14.5773, lng: 121.0380 },
-  "Pasay": { lat: 14.5378, lng: 121.0014 },
-  "Paranaque": { lat: 14.4793, lng: 120.9917 },
-  "Caloocan": { lat: 14.6558, lng: 120.9838 },
-  "Muntinlupa": { lat: 14.4238, lng: 121.0410 },
-  "Marikina": { lat: 14.6346, lng: 121.0970 },
-  "Las Pinas": { lat: 14.4495, lng: 120.9841 },
-  "Valenzuela": { lat: 14.7012, lng: 120.9790 },
-  "Malabon": { lat: 14.6631, lng: 120.9632 },
-  "Navotas": { lat: 14.6555, lng: 120.9466 },
-  "San Juan": { lat: 14.6032, lng: 121.0324 },
-  // Cebu
-  "Cebu City": { lat: 10.3157, lng: 123.8854 },
-  "Mandaue": { lat: 10.3311, lng: 123.9227 },
-  "Lapu-Lapu": { lat: 10.3127, lng: 123.9492 },
-  // Mindanao
-  "Davao City": { lat: 7.1907, lng: 125.4553 },
-  "Cagayan de Oro": { lat: 8.4542, lng: 124.6319 },
-  "General Santos": { lat: 6.1109, lng: 125.1746 },
-};
-
-function getCityCenter(city: string): { lat: number; lng: number } {
-  return CITY_COORDS[city] || { lat: 14.5995, lng: 120.9842 };
-}
-
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -85,16 +54,22 @@ function escapeHtml(s: string): string {
 }
 
 export function getUserGeoWithFallback(
-  selectedCity: string
+  selectedCity: string,
+  /** Centre of the chosen area (see areaCenter); defaults to the city or the whole country. */
+  fallbackCenter?: AreaCenter
 ): Promise<{ loc: UserGeo; status: LocationStatus }> {
-  const fallback = getCityCenter(selectedCity);
+  const known = knownCityCenter(selectedCity);
+  const center: AreaCenter = fallbackCenter ?? (known ? { ...known, zoom: 13 } : PH_CENTER);
+  const fallback = { lat: center.lat, lng: center.lng };
+  const where = selectedCity || "the Philippines";
   return new Promise((resolve) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       resolve({
         loc: fallback,
         status: {
           state: "fallback",
-          message: "Geolocation is not supported by your browser. Showing stations instead.",
+          zoom: center.zoom,
+          message: `Your browser can't share your location, so the map shows ${where}.`,
         },
       });
       return;
@@ -111,7 +86,8 @@ export function getUserGeoWithFallback(
           loc: fallback,
           status: {
             state: "fallback",
-            message: `Unable to get your location. Showing stations near ${selectedCity || "you"} instead.`,
+            zoom: center.zoom,
+            message: `Location is off, so the map shows ${where}.`,
           },
         });
       },
@@ -189,9 +165,9 @@ export default function StationMap({
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !userLocation) return;
-    if (locationStatus.state === "fallback" && fittedCityRef.current !== selectedCity) {
-      fittedCityRef.current = selectedCity;
-      map.setView([userLocation.lat, userLocation.lng], 12);
+    if (locationStatus.state === "fallback" && fittedCityRef.current !== `area:${selectedCity}:${userLocation.lat},${userLocation.lng}`) {
+      fittedCityRef.current = `area:${selectedCity}:${userLocation.lat},${userLocation.lng}`;
+      map.setView([userLocation.lat, userLocation.lng], locationStatus.zoom ?? 12);
     }
   }, [userLocation, locationStatus, selectedCity]);
 
@@ -211,6 +187,8 @@ export default function StationMap({
 
     const bounds = L.latLngBounds([]);
 
+    // The "You are here" dot only marks a real position, never an area centre.
+    const realLocation = locationStatus.state === "found";
     // User location marker (blue dot)
     const userIcon = L.divIcon({
       className: "",
@@ -218,15 +196,17 @@ export default function StationMap({
       iconSize: [20, 20],
       iconAnchor: [10, 10],
     });
-    const userMarker = L.marker([userLocation.lat, userLocation.lng], {
-      icon: userIcon,
-      interactive: false,
-      keyboard: false,
-      title: "Your location",
-    }).addTo(map);
-    (userMarker as any)._isUserDot = true;
-    userMarker.bindPopup("<strong>You are here</strong>");
-    bounds.extend(userMarker.getLatLng());
+    if (realLocation) {
+      const userMarker = L.marker([userLocation.lat, userLocation.lng], {
+        icon: userIcon,
+        interactive: false,
+        keyboard: false,
+        title: "Your location",
+      }).addTo(map);
+      (userMarker as any)._isUserDot = true;
+      userMarker.bindPopup("<strong>You are here</strong>");
+      bounds.extend(userMarker.getLatLng());
+    }
 
     // Sort: regular stations first so featured (blue) markers render on top
     const sortedStations = [...stations].sort((a, b) => (a.isFeatured ? 1 : 0) - (b.isFeatured ? 1 : 0));
@@ -299,12 +279,21 @@ export default function StationMap({
       bounds.extend(marker.getLatLng());
     });
 
-    // Fit map to show all markers on first load (later pans are user-driven)
-    if (bounds.isValid() && fittedCityRef.current !== `fit:${selectedCity}`) {
+    // Fit map to you + the stations on first load (later pans are user-driven).
+    // Without a real location the map stays on the chosen area instead.
+    if (realLocation && bounds.isValid() && fittedCityRef.current !== `fit:${selectedCity}`) {
       fittedCityRef.current = `fit:${selectedCity}`;
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+      // You plus your nearest few stations, not every station in the country.
+      const nearest = Array.from(markersRef.current.entries())
+        .filter(([id]) => distances[id] != null)
+        .sort((a, b) => distances[a[0]] - distances[b[0]])
+        .slice(0, 5);
+      const fit = nearest.length
+        ? L.latLngBounds([L.latLng(userLocation.lat, userLocation.lng), ...nearest.map(([, m]) => m.getLatLng())])
+        : bounds;
+      map.fitBounds(fit, { padding: [50, 50], maxZoom: 15 });
     }
-  }, [stations, userLocation, distances, selectedCity, onMarkerSelect]);
+  }, [stations, userLocation, locationStatus.state, distances, selectedCity, onMarkerSelect]);
 
   // List → map: center on the tapped station and open its popup
   useEffect(() => {
