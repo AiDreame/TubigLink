@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { CitySelector } from "@/components/shared/CitySelector";
+import { LocationSearchBar, type LocationPick } from "@/components/shared/LocationSearchBar";
 import { NotificationBell } from "@/components/shared/NotificationBell";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import dynamic from "next/dynamic";
@@ -29,8 +30,7 @@ import { CustomerDashboard } from "@/components/customer/Dashboard";
 // Home page component — landing screen for AquaLink PH
 export default function HomePage() {
   const { data: session, status } = useSession();
-  const { selectedCity, selectedProvince, selectedRegion, getRegionTagline } = useCityStore();
-  const [searchQuery, setSearchQuery] = useState("");
+  const { selectedCity, selectedProvince, selectedCityProvince, selectedRegion, getRegionTagline } = useCityStore();
   const [featuredStations, setFeaturedStations] = useState<any[]>([]);
   const [allMapStations, setAllMapStations] = useState<any[]>([]);
   const [platformStats, setPlatformStats] = useState<{ stations: number; orders: number; cities: number; customers: number } | null>(null);
@@ -46,7 +46,10 @@ export default function HomePage() {
     
     const featuredParams = new URLSearchParams({ featured: "true", limit: "6" });
     if (selectedProvince) featuredParams.append("province", selectedProvince);
-    else if (selectedCity) featuredParams.append("city", selectedCity);
+    else if (selectedCity) {
+      featuredParams.append("city", selectedCity);
+      if (selectedCityProvince) featuredParams.append("province", selectedCityProvince);
+    }
     
     const allParams = new URLSearchParams({ limit: "50" });
 
@@ -89,15 +92,24 @@ export default function HomePage() {
       .catch(() => {
         setIsLoadingStations(false);
       });
-  }, [selectedCity, selectedProvince, userRole]);
+  }, [selectedCity, selectedProvince, selectedCityProvince, userRole]);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      window.location.href = `/stations?query=${encodeURIComponent(searchQuery)}&${areaParam}`;
+  // Picking a place opens that area's stations; plain text searches station
+  // names and barangays across the whole country.
+  const handlePlace = (pick: LocationPick) => {
+    const p = new URLSearchParams();
+    if (pick.type === "city") {
+      p.set("city", pick.city);
+      p.set("province", pick.province);
     } else {
-      window.location.href = `/stations?${areaParam}`;
+      p.set("province", pick.province);
     }
+    window.location.href = `/stations?${p.toString()}`;
+  };
+  const handleText = (text: string) => {
+    window.location.href = text
+      ? `/stations?city=Nationwide&query=${encodeURIComponent(text)}`
+      : `/stations?${areaParam}`;
   };
 
   const regionInfo = CITIES_BY_REGION[selectedRegion];
@@ -105,7 +117,9 @@ export default function HomePage() {
   const areaShort = selectedProvince || selectedCity || "";
   const areaParam = selectedProvince
     ? `province=${encodeURIComponent(selectedProvince)}`
-    : `city=${encodeURIComponent(selectedCity)}`;
+    : selectedCity
+      ? `city=${encodeURIComponent(selectedCity)}${selectedCityProvince ? `&province=${encodeURIComponent(selectedCityProvince)}` : ""}`
+      : "city=Nationwide";
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white dark:from-gray-900 dark:to-gray-950">
@@ -196,24 +210,12 @@ export default function HomePage() {
                     <p className="text-blue-100 text-sm max-w-xl">
                       Order purified, mineral, and alkaline drinking water from local refilling stations.
                     </p>
-                    <form onSubmit={handleSearch} className="relative max-w-xl mt-3">
-                      <div className="flex items-center gap-2 rounded-2xl bg-white dark:bg-gray-800 p-2 shadow-2xl">
-                        <div className="flex flex-1 items-center gap-2 pl-3">
-                          <MapPin className="h-4 w-4 text-blue-500 shrink-0" />
-                          <input
-                            type="text"
-                            placeholder="Enter your barangay or city..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="flex-1 bg-transparent text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 outline-none text-sm"
-                          />
-                        </div>
-                        <Button type="submit" className="rounded-xl bg-blue-600 hover:bg-blue-700 px-4 text-xs h-10">
-                          <Search className="h-3 w-3 mr-1" />
-                          Search
-                        </Button>
-                      </div>
-                    </form>
+                    <LocationSearchBar
+                      variant="hero"
+                      className="max-w-xl mt-3"
+                      onPlace={handlePlace}
+                      onText={handleText}
+                    />
                   </div>
                 </div>
               </div>
@@ -323,28 +325,13 @@ export default function HomePage() {
                     </p>
 
                     {/* Search Bar */}
-                    <form onSubmit={handleSearch} className="relative max-w-xl">
-                      <div className="flex items-center gap-2 rounded-2xl bg-white dark:bg-gray-800 p-2 shadow-2xl">
-                        <div className="flex flex-1 items-center gap-2 pl-3">
-                          <MapPin className="h-5 w-5 text-blue-500 shrink-0" />
-                          <input
-                            type="text"
-                            placeholder="Enter your barangay or city..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="flex-1 bg-transparent text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 outline-none text-sm"
-                          />
-                        </div>
-                        <Button type="submit" className="rounded-xl bg-blue-600 hover:bg-blue-700 px-6">
-                          <Search className="h-4 w-4 mr-2" />
-                          Search
-                        </Button>
-                      </div>
+                    <div className="max-w-xl">
+                      <LocationSearchBar variant="hero" onPlace={handlePlace} onText={handleText} />
                       <div className="flex items-center gap-2 mt-2">
                         {/* The selector already reads "Service area: …"; showing it twice was redundant. */}
                         <CitySelector variant="hero" />
                       </div>
-                    </form>
+                    </div>
                   </div>
 
                   {/* Hero Image / Graphic */}
@@ -408,7 +395,7 @@ export default function HomePage() {
                 {isNationwide ? "Mga Station Nationwide" : `Mga Station sa ${areaShort}`}
               </h2>
               <Link
-                href={selectedProvince ? `/stations?province=${encodeURIComponent(selectedProvince)}` : `/stations?city=${encodeURIComponent(selectedCity)}`}
+                href={`/stations?${areaParam}`}
                 className="text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
               >
                 See All <ChevronRight className="h-4 w-4" />

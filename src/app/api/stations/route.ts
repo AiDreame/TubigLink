@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { normalizeCityName } from "@/lib/ph-locations";
+import { inCity, inProvince, matchesQuery, stationRegionId } from "@/lib/location-match";
 
 // GET /api/stations — List all active stations with optional filters
 export async function GET(req: NextRequest) {
@@ -13,48 +15,55 @@ export async function GET(req: NextRequest) {
     const featured = searchParams.get("featured");
     const query = searchParams.get("query");
     const waterType = searchParams.get("type");
-    const limit = Math.min(Number(searchParams.get("limit")) || 20, 50);
-    const page = Number(searchParams.get("page")) || 1;
+    const limit = Math.min(Math.max(1, Math.floor(Number(searchParams.get("limit")) || 20)), 50);
+    const page = Math.max(1, Math.floor(Number(searchParams.get("page")) || 1));
+    const region = searchParams.get("region");
 
-    // Build filter conditions
+    // Database-side filters (exact fields). Location and text matching run
+    // below in code, because SQLite cannot compare accent-insensitively and
+    // place names need normalizing ("Paranaque" = "Parañaque", "NCR" =
+    // "Metro Manila", "Cebu" = "Cebu City").
     const where: any = { isActive: true };
-
-    if (city) where.city = { contains: city };
-    if (province) where.province = { contains: province };
-    if (barangay) where.barangay = { contains: barangay };
     if (featured === "true") where.isFeatured = true;
-    if (query) {
-      where.OR = [
-        { name: { contains: query } },
-        { description: { contains: query } },
-        { barangay: { contains: query } },
-        { city: { contains: query } },
-        { province: { contains: query } },
-      ];
-    }
     if (waterType) {
       where.products = {
         some: { type: waterType.toUpperCase(), isAvailable: true },
       };
     }
 
-    const [stations, total] = await Promise.all([
-      prisma.station.findMany({
-        where,
-        include: {
-          products: {
-            where: { isAvailable: true },
-            take: 5,
+    const candidates = await prisma.station.findMany({
+      where,
+      select: { id: true, name: true, description: true, barangay: true, city: true, province: true },
+      orderBy: [{ isFeatured: "desc" }, { rating: "desc" }, { id: "asc" }],
+      take: 10000,
+    });
+
+    const barangayKey = barangay ? normalizeCityName(barangay) : "";
+    const matched = candidates.filter((s) => {
+      if (city ? !inCity(s, city, province) : province ? !inProvince(s, province) : false) return false;
+      if (region && stationRegionId(s) !== region) return false;
+      if (barangayKey && !normalizeCityName(s.barangay || "").includes(barangayKey)) return false;
+      if (query && !matchesQuery(s, query)) return false;
+      return true;
+    });
+
+    const total = matched.length;
+    const pageIds = matched.slice((page - 1) * limit, page * limit).map((s) => s.id);
+    const rows = pageIds.length
+      ? await prisma.station.findMany({
+          where: { id: { in: pageIds } },
+          include: {
+            products: {
+              where: { isAvailable: true },
+              take: 5,
+            },
+            deliveryZones: true,
+            _count: { select: { reviews: true } },
           },
-          deliveryZones: true,
-          _count: { select: { reviews: true } },
-        },
-        orderBy: [{ isFeatured: "desc" }, { rating: "desc" }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      prisma.station.count({ where }),
-    ]);
+        })
+      : [];
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const stations = pageIds.map((id) => byId.get(id)).filter(Boolean);
 
     return NextResponse.json({
       success: true,

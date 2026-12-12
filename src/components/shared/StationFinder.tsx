@@ -1,5 +1,7 @@
 "use client";
 
+import { useCityStore } from "@/hooks/use-city";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -54,6 +56,7 @@ function openBadge(open: boolean | null) {
 }
 
 export default function StationFinder({ stations, selectedCity, selectedProvince, isLoading }: StationFinderProps) {
+  const selectedCityProvince = useCityStore((s) => s.selectedCityProvince);
   const areaShort = selectedProvince || selectedCity || "";
   const [query, setQuery] = useState("");
   const [waterType, setWaterType] = useState<string | null>(null);
@@ -365,7 +368,13 @@ export default function StationFinder({ stations, selectedCity, selectedProvince
           )}
           {filtered.length > 0 && (
             <Link
-              href={selectedProvince ? `/stations?province=${encodeURIComponent(selectedProvince)}` : `/stations?city=${encodeURIComponent(selectedCity)}`}
+              href={
+                selectedProvince
+                  ? `/stations?province=${encodeURIComponent(selectedProvince)}`
+                  : selectedCity
+                    ? `/stations?city=${encodeURIComponent(selectedCity)}${selectedCityProvince ? `&province=${encodeURIComponent(selectedCityProvince)}` : ""}`
+                    : "/stations?city=Nationwide"
+              }
               className="mt-3 text-sm text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
             >
               View all stations <ChevronRight className="h-4 w-4" aria-hidden />

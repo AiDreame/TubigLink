@@ -12,6 +12,7 @@ import { StationWithProducts } from "@/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NotificationBell } from "@/components/shared/NotificationBell";
 import { CitySelector } from "@/components/shared/CitySelector";
+import { LocationSearchBar, type LocationPick } from "@/components/shared/LocationSearchBar";
 import { useCityStore } from "@/hooks/use-city";
 import {
   haversineKm,
@@ -33,8 +34,12 @@ const STATION_SORT_OPTIONS: { label: string; key: StationSortKey }[] = [
 
 export default function StationsPage() {
   const router = useRouter();
-  const { selectedCity, selectedProvince, setCity, setProvince } = useCityStore();
+  const { selectedCity, selectedProvince, selectedCityProvince, setCity, setProvince } = useCityStore();
+  // The committed text search (set when the user submits the search bar).
   const [searchQuery, setSearchQuery] = useState("");
+  // When the chosen city has no stations yet: stations elsewhere in its province.
+  const [nearby, setNearby] = useState<StationWithProducts[]>([]);
+  const [ready, setReady] = useState(false);
   const [stations, setStations] = useState<StationWithProducts[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
@@ -50,8 +55,11 @@ export default function StationsPage() {
     const sp = new URLSearchParams(window.location.search);
     const prov = sp.get("province");
     const city = sp.get("city");
-    if (prov) setProvince(prov);
-    else if (city) setCity(city === "Nationwide" ? "" : city);
+    if (city) setCity(city === "Nationwide" ? "" : city, undefined, prov || undefined);
+    else if (prov) setProvince(prov);
+    const q = sp.get("query");
+    if (q) setSearchQuery(q.slice(0, 100));
+    setReady(true);
     const sort = sp.get("sort");
     if (isStationSortKey(sort)) setSortKey(sort);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -69,8 +77,10 @@ export default function StationsPage() {
   }, []);
 
   useEffect(() => {
+    if (!ready) return; // wait until URL parameters are applied
     fetchStations();
-  }, [selectedCity, selectedProvince, activeFilter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, selectedCity, selectedProvince, selectedCityProvince, activeFilter, searchQuery]);
 
   // "All of {province}" label for province selections, else the city (or nationwide).
   const areaLabel = selectedProvince
@@ -86,12 +96,25 @@ export default function StationsPage() {
       if (searchQuery) params.append("query", searchQuery);
       if (activeFilter) params.append("type", activeFilter);
       if (selectedProvince) params.append("province", selectedProvince);
-      else if (selectedCity) params.append("city", selectedCity);
+      else if (selectedCity) {
+        params.append("city", selectedCity);
+        if (selectedCityProvince) params.append("province", selectedCityProvince);
+      }
 
       const res = await fetch(`/api/stations?${params.toString()}`);
       const data = await res.json();
       setStations(data.data || []);
       setTotalCount(data.total || 0);
+
+      // No stations in this city yet: offer the rest of its province.
+      let near: StationWithProducts[] = [];
+      if ((data.total || 0) === 0 && selectedCity && selectedCityProvince && !searchQuery) {
+        const np = new URLSearchParams({ province: selectedCityProvince, limit: "12" });
+        if (activeFilter) np.append("type", activeFilter);
+        const nd = await fetch(`/api/stations?${np.toString()}`).then((r) => r.json()).catch(() => null);
+        near = nd?.data || [];
+      }
+      setNearby(near);
     } catch (error) {
       console.error("Failed to fetch stations", error);
     } finally {
@@ -99,9 +122,10 @@ export default function StationsPage() {
     }
   };
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    fetchStations();
+  const handlePlace = (pick: LocationPick) => {
+    setSearchQuery("");
+    if (pick.type === "province") setProvince(pick.province, pick.region);
+    else setCity(pick.city, pick.region, pick.province);
   };
 
   const distances = useMemo(() => {
@@ -143,25 +167,25 @@ export default function StationsPage() {
             >
               <ArrowLeft className="h-5 w-5" />
             </Button>
-            <form onSubmit={handleSearch} className="flex gap-2 flex-1">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Find a water station..."
-                  className="pl-10 rounded-xl bg-muted border-none h-11 focus-visible:ring-blue-500"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-              <Button 
-                type="button" 
-                variant="outline" 
-                className="rounded-xl h-11 w-11 p-0"
+            <div className="flex gap-2 flex-1 min-w-0">
+              <LocationSearchBar
+                className="flex-1 min-w-0"
+                placeholder="Search a place or station…"
+                defaultValue={searchQuery}
+                textScopeLabel={areaShort}
+                onPlace={handlePlace}
+                onText={(text) => setSearchQuery(text)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-xl h-11 w-11 p-0 shrink-0"
                 onClick={() => setShowFilters(!showFilters)}
+                aria-label="Filters and sorting"
               >
                 <SlidersHorizontal className="h-5 w-5 text-muted-foreground" />
               </Button>
-            </form>
+            </div>
             <Link href="/" aria-label="Home" className="shrink-0 hidden sm:block">
               <Button variant="ghost" size="icon" className="rounded-full min-h-[44px] min-w-[44px]">
                 <Home className="h-5 w-5" />
@@ -173,9 +197,7 @@ export default function StationsPage() {
           {/* City Selector + Quick Filter Pills */}
           <div className="flex items-center gap-2 mt-3">
             {/* CitySelector rendered OUTSIDE overflow container so dropdown isn't clipped */}
-            <CitySelector onChange={(city) => {
-              setCity(city);
-            }} />
+            <CitySelector />
             
             {/* Scrollable filter pills — overflow-x-auto only on the badges, not the dropdown */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
@@ -262,31 +284,50 @@ export default function StationsPage() {
             <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mb-4">
               <Search className="h-10 w-10 text-muted-foreground/50" />
             </div>
-            <h2 className="text-xl font-bold text-foreground">No stations found in {areaShort}</h2>
+            <h2 className="text-xl font-bold text-foreground">
+              {searchQuery ? `No stations matching “${searchQuery}” in ${areaShort}` : `No stations in ${areaShort} yet`}
+            </h2>
             <p className="text-muted-foreground mt-1">
-              {selectedCity === "Manila" && !selectedProvince
-                ? "Try adjusting your filters or search terms" 
-                : `We're expanding! Try selecting a different area above.`}
+              {nearby.length > 0
+                ? `Here are stations elsewhere in ${selectedCityProvince}. Check if they deliver to you.`
+                : "We're expanding! Try a nearby city, the whole province, or all of the Philippines."}
             </p>
-            <div className="flex gap-2 mt-4">
-              <Button 
-                variant="outline" 
-                className="rounded-xl"
-                onClick={() => {
-                  setSearchQuery("");
-                  setActiveFilter(null);
-                }}
-              >
-                Clear filters
-              </Button>
-              <Button 
-                variant="link" 
-                className="text-blue-600 dark:text-blue-400"
-                onClick={() => window.location.href = "/"}
-              >
-                Back to home
-              </Button>
+            <div className="flex flex-wrap justify-center gap-2 mt-4">
+              {(searchQuery || activeFilter) && (
+                <Button
+                  variant="outline"
+                  className="rounded-xl"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setActiveFilter(null);
+                  }}
+                >
+                  Clear search and filters
+                </Button>
+              )}
+              {selectedCity && selectedCityProvince && nearby.length === 0 && (
+                <Button variant="outline" className="rounded-xl" onClick={() => setProvince(selectedCityProvince)}>
+                  Search all of {selectedCityProvince}
+                </Button>
+              )}
+              {(selectedCity || selectedProvince) && (
+                <Button className="rounded-xl bg-blue-600 hover:bg-blue-700" onClick={() => setCity("")}>
+                  Search all of the Philippines
+                </Button>
+              )}
             </div>
+            {nearby.length > 0 && (
+              <div className="w-full mt-8 text-left">
+                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">
+                  Elsewhere in {selectedCityProvince}
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {nearby.map((station) => (
+                    <StationCard key={station.id} station={station} />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>

@@ -37,7 +37,7 @@ export function CitySelector({ variant = "compact", onChange }: CitySelectorProp
     }
     // Pass the picked region explicitly so ambiguous names (e.g. "Buenavista",
     // "San Juan") resolve to the region the user actually selected.
-    setCity(city.name, city.region);
+    setCity(city.name, city.region, city.province);
     setIsOpen(false);
     onChange?.(city.name);
   };
