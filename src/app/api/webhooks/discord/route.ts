@@ -5,6 +5,7 @@ import { DOC_CUSTOM_ID_RE } from "@/lib/discord-docs";
 import { recordAudit } from "@/lib/audit";
 import { createNotification, notifyAllAdmins, notifyStationUsers } from "@/lib/notifications";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { ADMIN_COMMANDS, hasDiscordAdminRole, runAdminCommand } from "@/lib/discord-admin";
 
 /**
  * Privacy (owner): Discord-originated support replies must never expose the
@@ -178,7 +179,32 @@ export async function POST(req: NextRequest) {
     return appendStaffReply({ dispute, ticket, authorName, content });
   }
 
+  if (action === "admin_commands") {
+    // The bot fetches the slash-command definitions here on startup so the
+    // list lives in one place (src/lib/discord-admin.ts).
+    return NextResponse.json({ success: true, commands: ADMIN_COMMANDS });
+  }
+
+  if (action === "admin_command") {
+    // Discord admin dashboard slash commands (read-only), forwarded by the bot.
+    // The caller's Discord roles must include DISCORD_ADMIN_ROLE_ID.
+    if (!hasDiscordAdminRole(body.roles)) {
+      return NextResponse.json({ success: true, reply: { content: "⛔ You need the admin role to use this command." } });
+    }
+    const command = String(body.command || "").slice(0, 40);
+    const rl = rateLimit(`discord-inbound:admin:${String(body.userId || "")}`, 30, 60 * 1000);
+    if (!rl.ok) return tooManyRequests("Rate limit exceeded", rl.retryAfterSec);
+    const options = body.options && typeof body.options === "object" ? body.options : {};
+    void recordAudit({ action: "discord.admin_command", entityType: "discord", entityId: String(body.userId || ""), details: { command, userName: String(body.userName || "").slice(0, 80) } });
+    const reply = await runAdminCommand(command, options);
+    return NextResponse.json({ success: true, reply });
+  }
+
   if (action === "doc_decision") {
+    // Only members holding the Discord admin role may approve/reject documents.
+    if (!hasDiscordAdminRole(body.roles)) {
+      return NextResponse.json({ error: "Admin role required" }, { status: 403 });
+    }
     // Station-doc review from the station-docs channel buttons (customId
     // `doc_approve:<docId>` / `doc_reject:<docId>`), forwarded by the bot.
     // Idempotent: an already-decided doc returns { already:true }.
@@ -206,18 +232,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, already: true, status: doc.verificationStatus });
     }
 
-    // verifiedById: match a User by Discord display name when one exists;
-    // else leave null and record the Discord name in notes + audit.
-    let verifier: { id: string; role: string } | null = null;
-    try {
-      const match = await prisma.user.findFirst({
-        where: { name: userName },
-        select: { id: true, role: true },
-      });
-      if (match) verifier = { id: match.id, role: match.role };
-    } catch {
-      /* best-effort */
-    }
+    // The Discord display name is NOT used to look up an app user: anyone can
+    // set any display name on Discord. The decision is attributed to the
+    // Discord account in notes + audit instead.
+    const discordUserId = String(body.userId || "").replace(/\D/g, "").slice(0, 25);
+    const verifier = null as { id: string; role: string } | null;
 
     const updated = await prisma.stationDocument.update({
       where: { id: docId },
@@ -226,7 +245,7 @@ export async function POST(req: NextRequest) {
         rejectionReason: decision === "REJECTED" ? reason || "Rejected via Discord (no reason given)" : null,
         verifiedById: verifier?.id || null,
         verifiedAt: new Date(),
-        notes: verifier ? doc.notes : [`Discord decision by @${userName}`, doc.notes].filter(Boolean).join(" | "),
+        notes: [`Discord decision by @${userName}${discordUserId ? ` (${discordUserId})` : ""}`, doc.notes].filter(Boolean).join(" | "),
       },
     });
 

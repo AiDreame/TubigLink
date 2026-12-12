@@ -30,12 +30,23 @@
  *      channelId + content, and the app reverse-maps discordChannelId ->
  *      dispute/ticket and appends the same STAFF DisputeMessage.
  *
+ *   5. ADMIN DASHBOARD (Dec 12): registers guild slash commands (/stats,
+ *      /attention, /orders, /station, /user, /disputes, /failed-payments) on
+ *      READY and answers them privately (ephemeral). Only members with
+ *      DISCORD_ADMIN_ROLE_ID may run them or click the doc-review buttons;
+ *      the app re-checks the role. The command list and replies come from
+ *      the app (src/lib/discord-admin.ts) via `admin_commands` /
+ *      `admin_command` events.
+ *
  * Runs as:  node scripts/discord-bot.mjs
  * Env:      DISCORD_BOT_TOKEN          (bot token — REQUIRED to connect)
  *           DISCORD_SUPPORT_CHANNEL_ID (support channel id — REQUIRED)
  *           DISCORD_WEBHOOK_SECRET     (shared secret for /api/webhooks/discord)
  *           DISCORD_APP_BASE_URL       (app base URL; falls back to
  *                                      NEXT_PUBLIC_APP_URL / NEXTAUTH_URL)
+ *           DISCORD_GUILD_ID           (server id — REQUIRED for slash commands)
+ *           DISCORD_ADMIN_ROLE_ID      (role allowed to use admin commands and
+ *                                      doc-review buttons — REQUIRED for both)
  *           DISCORD_BOT_SELF_ID        (optional; bot's own user id to skip
  *                                      echoes — defaults to the connected user
  *                                      resolved via GET /users/@me)
@@ -54,6 +65,9 @@ const APP_BASE =
   process.env.DISCORD_APP_BASE_URL?.trim() ||
   process.env.NEXT_PUBLIC_APP_URL?.trim() ||
   process.env.NEXTAUTH_URL?.trim();
+
+const GUILD_ID = process.env.DISCORD_GUILD_ID?.trim();
+const ADMIN_ROLE_ID = process.env.DISCORD_ADMIN_ROLE_ID?.trim();
 
 const TICKET_MARKER_RE = /\[ticket:([A-Za-z0-9]+)\]/;
 
@@ -115,6 +129,99 @@ async function postToApp(payload) {
   } catch (e) {
     log("[discord-bot] app webhook error:", e.message);
   }
+}
+
+/** Like postToApp, but returns the parsed JSON response (or null on failure). */
+async function postToAppJson(payload) {
+  try {
+    const res = await fetch(`${APP_BASE.replace(/\/$/, "")}/api/webhooks/discord`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${SECRET}` },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) log(`[discord-bot] app webhook (${payload.action}) -> ${res.status}`);
+    return json;
+  } catch (e) {
+    log("[discord-bot] app webhook error:", e.message);
+    return null;
+  }
+}
+
+/** True if the interacting member holds the admin role in our guild. */
+function isAdminMember(interaction) {
+  if (!ADMIN_ROLE_ID) return false;
+  if (GUILD_ID && String(interaction?.guild_id || "") !== GUILD_ID) return false;
+  const roles = interaction?.member?.roles;
+  return Array.isArray(roles) && roles.map(String).includes(ADMIN_ROLE_ID);
+}
+
+/** Send the initial interaction response. */
+async function interactionCallback(interaction, body) {
+  return discordFetch(`/interactions/${interaction.id}/${interaction.token}/callback`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+const EPHEMERAL = 64;
+
+/** Register the admin slash commands for our guild (bulk overwrite). */
+async function registerAdminCommands(applicationId) {
+  if (!GUILD_ID || !ADMIN_ROLE_ID) {
+    log("[discord-bot] admin commands disabled: set DISCORD_GUILD_ID and DISCORD_ADMIN_ROLE_ID to enable them");
+    return;
+  }
+  const res = await postToAppJson({ action: "admin_commands" });
+  const commands = Array.isArray(res?.commands) ? res.commands : null;
+  if (!commands) {
+    log("[discord-bot] could not load admin command list from the app");
+    return;
+  }
+  // Hidden from members without Manage Server by default; the role check below
+  // is the real gate (server admins can widen visibility in Integrations).
+  const defs = commands.map((c) => ({ ...c, type: 1, default_member_permissions: "32", dm_permission: false }));
+  try {
+    await discordFetch(`/applications/${applicationId}/guilds/${GUILD_ID}/commands`, {
+      method: "PUT",
+      body: JSON.stringify(defs),
+    });
+    log(`[discord-bot] registered ${defs.length} admin slash commands`);
+  } catch (e) {
+    log("[discord-bot] slash command registration failed:", e.message);
+  }
+}
+
+/** Handle an admin slash command (APPLICATION_COMMAND interaction). */
+async function handleAdminCommand(interaction) {
+  const name = String(interaction?.data?.name || "");
+  const member = interaction.member || {};
+  const user = member.user || interaction.user || {};
+  if (!isAdminMember(interaction)) {
+    await interactionCallback(interaction, {
+      type: 4,
+      data: { content: "⛔ You need the admin role to use this command.", flags: EPHEMERAL },
+    }).catch((e) => log("[discord-bot] deny reply failed:", e.message));
+    return;
+  }
+  // Defer (private "thinking…"), then fill in the answer from the app.
+  await interactionCallback(interaction, { type: 5, data: { flags: EPHEMERAL } });
+  const options = {};
+  for (const o of interaction?.data?.options || []) options[o.name] = o.value;
+  log(`[discord-bot] /${name} by @${user.username || user.id}`);
+  const res = await postToAppJson({
+    action: "admin_command",
+    command: name,
+    options,
+    userId: String(user.id || ""),
+    userName: String(user.username || "").slice(0, 80),
+    roles: member.roles || [],
+  });
+  const reply = res?.reply || { content: "⚠️ The app did not answer. Check that it is running." };
+  await discordFetch(`/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`, {
+    method: "PATCH",
+    body: JSON.stringify({ ...reply, allowed_mentions: { parse: [] } }),
+  });
 }
 
 /** Create a public thread from an existing message via REST. */
@@ -180,9 +287,18 @@ async function handleDocDecision(interaction) {
   const user = member.user || interaction.user || {};
   const userName = String(user.username || member.nick || "Discord staff").slice(0, 80);
   const userId = String(user.id || "");
+  if (!isAdminMember(interaction)) {
+    log(`[discord-bot] doc ${decision} refused for @${userName}: not an admin`);
+    await interactionCallback(interaction, {
+      type: 4,
+      data: { content: "⛔ Only admins can approve or reject documents.", flags: EPHEMERAL },
+    }).catch((e) => log("[discord-bot] deny reply failed:", e.message));
+    return;
+  }
   log(`[discord-bot] doc ${decision} by @${userName} (${customId})`);
 
-  // 1) Ack the click immediately: disable the buttons on the source message.
+  // 1) Ack the click immediately (UPDATE_MESSAGE): disable the buttons on the
+  //    source message so nobody double-clicks.
   try {
     const msg = interaction.message || {};
     const comps = Array.isArray(msg.components) ? msg.components : [];
@@ -193,16 +309,14 @@ async function handleDocDecision(interaction) {
     const content =
       (decision === "approve" ? `\u2713 Approved by @${userName}` : `\u2717 Rejected by @${userName}`) +
       (msg.content ? `\n${msg.content}`.slice(0, 1900) : "");
-    await discordFetch(
-      `/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`,
-      {
-        method: "PATCH",
-        body: JSON.stringify({
-          content: content.slice(0, 2000),
-          ...(disabled.length ? { components: disabled } : {}),
-        }),
-      }
-    );
+    await interactionCallback(interaction, {
+      type: 7,
+      data: {
+        content: content.slice(0, 2000),
+        ...(disabled.length ? { components: disabled } : {}),
+        allowed_mentions: { parse: [] },
+      },
+    });
   } catch (e) {
     log("[discord-bot] doc ack edit failed:", e.message);
   }
@@ -213,6 +327,7 @@ async function handleDocDecision(interaction) {
     customId,
     userId,
     userName,
+    roles: member.roles || [],
   });
 }
 
@@ -340,6 +455,8 @@ function connect(attempt) {
         // Button clicks (MESSAGE_COMPONENT, type 3). Doc-review buttons are
         // handled here; anything else is ignored (ticket flows use messages).
         if (d?.type === 3) handleDocDecision(d).catch((e) => log("[discord-bot] doc decision failed:", e.message));
+        // Slash commands (APPLICATION_COMMAND, type 2): admin dashboard.
+        else if (d?.type === 2) handleAdminCommand(d).catch((e) => log("[discord-bot] admin command failed:", e.message));
       } else if (t === "READY") {
         // Prefer the env override, else the connected user; ALSO resolve via
         // /users/@me so restarts pick up the real id even when the env var is
@@ -347,6 +464,7 @@ function connect(attempt) {
         selfId = selfId || String(d.user?.id || "");
         log(`[discord-bot] READY as ${d.user?.username || selfId}`);
         resolveSelfId();
+        if (d.application?.id) registerAdminCommands(String(d.application.id));
       } else if (t === "MESSAGE_CREATE") {
         handleEvent({ t, d });
       }

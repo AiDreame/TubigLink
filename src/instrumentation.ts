@@ -17,6 +17,12 @@ async function maintenanceTick() {
   maintenanceInFlight = true;
   try {
     const result = await runScheduledMaintenance();
+    try {
+      const { maybePostDailySummary } = await import("@/lib/discord-admin");
+      if (await maybePostDailySummary()) console.log("[maintenance] posted Discord daily summary");
+    } catch (err) {
+      console.error("[maintenance] Discord daily summary failed:", err);
+    }
     console.log(
       `[maintenance] tick: autoConfirmed=${result.autoConfirmed} escalated=${result.escalated} (next in ${MAINTENANCE_INTERVAL_MS / 60000}m)`
     );
