@@ -1,4 +1,4 @@
-# AquaLink PH 🇵🇭 — Tubig, delivered!
+# TubigLink 🇵🇭 — Tubig, delivered!
 
 > A two-sided marketplace connecting households, offices, and sari-sari stores with local water refilling stations for on-demand delivery.
 
@@ -22,7 +22,7 @@ npm run dev
 | 🏪 Provider | Aquino Water Station | `09170000004` |
 | 🏪 Provider | Lim's Pure Water | `09170000005` |
 | 🏪 Provider | Torres Alkaline Water Hub | `09170000006` |
-| 🔧 Admin | Admin AquaLink | `09170000001` |
+| 🔧 Admin | Admin TubigLink | `09170000001` |
 
 ## 📱 Pages
 

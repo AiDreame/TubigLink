@@ -190,7 +190,7 @@ export default function SupportTicketPage() {
           {messages.map((msg: any) => {
             const isSupport = msg.authorRole === "STAFF" || msg.authorRole === "ADMIN";
             const label = isSupport
-              ? "AquaLink Support"
+              ? "TubigLink Support"
               : msg.authorRole === "STATION"
                 ? "Station"
                 : msg.authorRole === "VISITOR"

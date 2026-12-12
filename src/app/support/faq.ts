@@ -20,7 +20,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         id: "who-delivers",
         q: "Who delivers my order?",
-        a: "Delivery is handled by the water station's own driver or rider — AquaLink connects you with the station, and the station fulfills and delivers the order itself. For questions about a specific delivery, reach out to the station from your order page.",
+        a: "Delivery is handled by the water station's own driver or rider — TubigLink connects you with the station, and the station fulfills and delivers the order itself. For questions about a specific delivery, reach out to the station from your order page.",
       },
       {
         id: "track-order",
@@ -46,7 +46,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         id: "how-to-pay",
         q: "How do I pay for my order?",
-        a: "Orders are paid online with GCash through PayMongo's secure checkout. At checkout, choose GCash and approve the payment in the GCash app — you'll be brought back to AquaLink once it's done.",
+        a: "Orders are paid online with GCash through PayMongo's secure checkout. At checkout, choose GCash and approve the payment in the GCash app — you'll be brought back to TubigLink once it's done.",
       },
       {
         id: "paid-in-full",
@@ -61,7 +61,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         id: "is-payment-safe",
         q: "Is paying with GCash safe?",
-        a: "Yes. Payments are processed by PayMongo through its secure checkout, and your GCash credentials stay inside the GCash app — AquaLink never sees or stores them.",
+        a: "Yes. Payments are processed by PayMongo through its secure checkout, and your GCash credentials stay inside the GCash app — TubigLink never sees or stores them.",
       },
     ],
   },
@@ -72,12 +72,12 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         id: "report-issue-order",
         q: "What if my order is wrong, damaged, or never arrived?",
-        a: "You can report an issue on the order within 36 hours of delivery. If you confirm the delivery earlier, the 36-hour window starts from your confirmation. Open the order and choose to report an issue, describe what went wrong, and the station has 24 hours to respond. If it isn't resolved, the AquaLink team reviews the report.",
+        a: "You can report an issue on the order within 36 hours of delivery. If you confirm the delivery earlier, the 36-hour window starts from your confirmation. Open the order and choose to report an issue, describe what went wrong, and the station has 24 hours to respond. If it isn't resolved, the TubigLink team reviews the report.",
       },
       {
         id: "refund-or-redelivery",
         q: "If my report is upheld, do I get a refund or a re-delivery?",
-        a: "You get a refund. When a report is upheld, the amount is refunded back to your payment method through PayMongo — AquaLink resolves upheld reports with refunds rather than re-deliveries.",
+        a: "You get a refund. When a report is upheld, the amount is refunded back to your payment method through PayMongo — TubigLink resolves upheld reports with refunds rather than re-deliveries.",
       },
       {
         id: "while-reviewing",
@@ -113,7 +113,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
     items: [
       {
         id: "add-station",
-        q: "How do I put my water station on AquaLink?",
+        q: "How do I put my water station on TubigLink?",
         a: "Register an account as a station owner and complete station onboarding — station details, required documents, and your location. Your station must be verified before it appears in the customer app; the onboarding flow in the app walks you through each step.",
       },
       {
@@ -124,12 +124,12 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         id: "fees",
         q: "What fees apply to stations?",
-        a: "AquaLink's commission is 1.5% of the order total (including the delivery fee). PayMongo's payment processing fees are also the station's cost. Each payout transfer costs ₱10, with one free transfer per week, deducted from the payout. There are no other fees.",
+        a: "TubigLink's commission is 1.5% of the order total (including the delivery fee). PayMongo's payment processing fees are also the station's cost. Each payout transfer costs ₱10, with one free transfer per week, deducted from the payout. There are no other fees.",
       },
       {
         id: "payouts",
         q: "How do payouts work?",
-        a: "Customer payments land in AquaLink's account and your net earnings are paid out weekly to your bank account or GCash. Your net for an order is the order total minus the PayMongo processing fee and the 1.5% AquaLink commission. Amounts under active dispute are held until the issue is resolved, and the ₱10 transfer fee (one free per week) is deducted from each payout.",
+        a: "Customer payments land in TubigLink's account and your net earnings are paid out weekly to your bank account or GCash. Your net for an order is the order total minus the PayMongo processing fee and the 1.5% TubigLink commission. Amounts under active dispute are held until the issue is resolved, and the ₱10 transfer fee (one free per week) is deducted from each payout.",
       },
     ],
   },
@@ -140,12 +140,12 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         id: "contact-support",
         q: "How do I contact support?",
-        a: "Tap \u201cReport an issue\u201d on this page (or the floating button on any app page), choose a category, optionally link the order involved, and describe the problem. Your report opens a support conversation — the AquaLink team replies inside it, and your tickets stay listed under \u201cYour tickets\u201d below for reference.",
+        a: "Tap \u201cReport an issue\u201d on this page (or the floating button on any app page), choose a category, optionally link the order involved, and describe the problem. Your report opens a support conversation — the TubigLink team replies inside it, and your tickets stay listed under \u201cYour tickets\u201d below for reference.",
       },
       {
         id: "areas-served",
         q: "What areas do you serve?",
-        a: "AquaLink works wherever there is an active water station in the app that delivers to you. Browse the station list to see which stations are available in your area — coverage grows as more stations join.",
+        a: "TubigLink works wherever there is an active water station in the app that delivers to you. Browse the station list to see which stations are available in your area — coverage grows as more stations join.",
       },
       {
         id: "delivery-fee",

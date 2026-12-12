@@ -57,6 +57,10 @@ export function checkConfig(env: NodeJS.ProcessEnv = process.env): ConfigReport 
     warnings.push("RESEND_API_KEY is not set: emails (payout security codes) will not be sent");
   }
 
+  if (!env.FIREBASE_SERVICE_ACCOUNT) {
+    warnings.push("FIREBASE_SERVICE_ACCOUNT is not set: no push notifications will be sent to phones");
+  }
+
   if (env.DISCORD_BOT_TOKEN && !env.DISCORD_ADMIN_ROLE_ID) {
     warnings.push("DISCORD_ADMIN_ROLE_ID is not set: Discord admin commands and document approval are disabled");
   }

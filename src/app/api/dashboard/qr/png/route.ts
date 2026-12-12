@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   if (!result.ok) return result.response;
 
   const inline = req.nextUrl.searchParams.get("inline") === "1";
-  const filename = `aqualink-${result.station.slug || result.station.id}-qr.png`;
+  const filename = `tubiglink-${result.station.slug || result.station.id}-qr.png`;
 
   return new NextResponse(new Uint8Array(result.png), {
     headers: {

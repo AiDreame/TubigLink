@@ -191,6 +191,7 @@ model Order {
   payoutItems    PayoutItem[]
   paymentAttempts PaymentAttempt[]
   refunds         Refund[]
+  liveLocation    DeliveryLocation?
 }
 
 // ─── ORDER ITEM ─────────────────────────────────────
@@ -595,4 +596,35 @@ model PayoutItem {
   order              Order    @relation(fields: [orderId], references: [id])
 
   @@index([payoutId])
+}
+
+
+// ─── LIVE DELIVERY LOCATION ─────────────────────────
+// Latest position of the person delivering an order, only while the order is
+// OUT_FOR_DELIVERY. One row per order (overwritten, no history); deleted when
+// the order is delivered or cancelled, and by maintenance when stale.
+model DeliveryLocation {
+  orderId   String   @id
+  latitude  Float
+  longitude Float
+  accuracy  Float? // metres
+  heading   Float? // degrees from north
+  speed     Float? // metres per second
+  sharedBy  String // userId of the driver/staff sharing
+  updatedAt DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+// ─── PUSH NOTIFICATION DEVICES ──────────────────────
+// Firebase Cloud Messaging tokens of the app installs a user is signed in on.
+model DeviceToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  platform  String // android | ios
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }

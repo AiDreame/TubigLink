@@ -26,7 +26,7 @@ keytool -genkeypair -v -keystore aqualink-upload.keystore -alias aqualink -keyal
   a different one. This is `KEYSTORE_KEY_PASSWORD` (if it differs from the keystore
   password, keep both safe).
 - Your **name/org details** — these are basically ignored by Play; anything truthful
-  is fine (e.g. your name / AquaLink PH).
+  is fine (e.g. your name / TubigLink).
 - Confirm with `y`.
 
 The `-alias aqualink` becomes `KEYSTORE_KEY_ALIAS`. `-validity 10000` ≈ 27 years;
@@ -74,7 +74,7 @@ time.
   still ship updates by *re-uploading the app under a brand-new upload key*
   (Play support can reset it via the "reset upload key" flow), which is disruptive —
   avoidable by not losing it.
-- Anyone with the base64 + passwords can sign releases as AquaLink — treat the
+- Anyone with the base64 + passwords can sign releases as TubigLink — treat the
   secret values like account passwords.
 
 ## CI internals (for the team, not the owner)

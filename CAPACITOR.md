@@ -1,4 +1,4 @@
-# AquaLink Native Shell (Capacitor)
+# TubigLink Native Shell (Capacitor)
 
 The product ships as a native app on the **iOS App Store** and **Google Play** (owner
 direction, Aug 13 2026). This repo contains the native shell: a **Capacitor 8**
@@ -23,7 +23,7 @@ FCM/APNs), deep links, splash screen, app icon, offline/error page.
 
 | Path | Purpose |
 |---|---|
-| `capacitor.config.ts` | Shell config: `appId ph.aqualink.app`, `appName AquaLink`, remote `server.url` |
+| `capacitor.config.ts` | Shell config: `appId ph.tubiglink.app`, `appName TubigLink`, remote `server.url` from `CAP_SERVER_URL` |
 | `www/` | Placeholder web assets (unused in remote mode; needed for `cap sync`) |
 | `android/` | **Generated native Android project — committed as source** (manifest, icons, gradle edited by hand) |
 | `ios/` | Generated native iOS project — committed (builds require macOS; CI or a Mac) |
@@ -37,12 +37,49 @@ FCM/APNs), deep links, splash screen, app icon, offline/error page.
 a re-sync before building** — CI runs `npx cap sync android` after checkout for
 this reason. Manifest edits, however, survive `cap sync`.
 
-## server.url — tunnel now, real domain before store submission
+## server.url — set from `CAP_SERVER_URL`
 
-`capacitor.config.ts` points `server.url` at the current public tunnel so the shell
-is installable and testable today. **Store submission MUST use the owner's real
-custom domain** — a tunnel URL is unacceptable to both stores and would break the
-GCash deep-link return. Swap it in `capacitor.config.ts`, then `npm run cap:sync`.
+`capacitor.config.ts` reads the server address from the `CAP_SERVER_URL`
+environment variable. Without it, the app points at `http://10.0.2.2:3000` (the
+Android emulator's address for your computer) for local testing.
+
+For store builds set `CAP_RELEASE=1`: the config then refuses to sync unless
+`CAP_SERVER_URL` is an `https://` address on a real domain (tunnels such as
+ngrok, trycloudflare or ctonew.app are rejected).
+
+In GitHub, set the **repository variable** `CAP_SERVER_URL` (Settings → Secrets
+and variables → Actions → Variables) once you have a domain. Until then CI builds
+only the debug APK; the release APK/AAB steps are skipped.
+
+## App-only mode
+
+In production (`NODE_ENV=production`, or `APP_ONLY=true`), customers who open the
+site in a normal browser are sent to `/get-app`. The app is recognised by the
+`TubigLinkApp/` marker it adds to its user agent. Station owners, staff and
+admins can still use the website (dashboard, admin, onboarding), and the legal,
+sign-in and invite pages stay open. Set `APP_ONLY=false` to turn it off.
+`NEXT_PUBLIC_PLAY_STORE_URL` / `NEXT_PUBLIC_APP_STORE_URL` fill in the store
+buttons; without them they say "Coming soon".
+
+## Live delivery tracking
+
+The driver's phone sends its position (background location plugin, sent from
+native code) while an order is `OUT_FOR_DELIVERY`; only the assigned driver can
+send. The customer's order page polls every 5 s. Positions are deleted when the
+order leaves `OUT_FOR_DELIVERY`, and maintenance removes anything older than 2 h.
+
+## Push notifications (Firebase Cloud Messaging)
+
+1. Create a Firebase project and add an Android app with id `ph.tubiglink.app`
+   and an iOS app with bundle id `ph.tubiglink.app`.
+2. Android: save `google-services.json` as the GitHub **secret**
+   `GOOGLE_SERVICES_JSON` (the whole file content). CI writes it into
+   `android/app/` before building.
+3. iOS: put `GoogleService-Info.plist` in `ios/App/App/` (add it to the target in
+   Xcode) and upload an APNs key in Firebase → Project settings → Cloud Messaging.
+4. Server: create a service account key (Project settings → Service accounts) and
+   set `FIREBASE_SERVICE_ACCOUNT` to the JSON (raw or base64). Every in-app
+   notification is then also sent as a push.
 
 ## GCash payment return (deep links)
 
@@ -50,18 +87,18 @@ The web flow sends the customer to PayMongo's GCash hosted checkout and redirect
 back via `return_url` (built server-side in `src/app/api/payments/gcash/intent/route.ts`).
 In the shell, the return must land back in the app. Two mechanisms are pre-wired:
 
-1. **Custom scheme `aqualink://`** (works today, no domain needed) — **SHIPPED**
+1. **Custom scheme `tubiglink://`** (works today, no domain needed) — **SHIPPED**
    - Android: intent filter in `android/app/src/main/AndroidManifest.xml`
    - iOS: `CFBundleURLTypes` in `ios/App/App/Info.plist`
    - Client handling is live in the web app:
      - `src/components/shared/CapNativeBridge.tsx` (mounted in `src/app/layout.tsx`)
        listens for `@capacitor/app`'s `appUrlOpen` (plus `getLaunchUrl` for cold
-       starts) and routes `aqualink://orders/<id>` (or
-       `aqualink://payment/return?order_id=<id>`) to the existing
+       starts) and routes `tubiglink://orders/<id>` (or
+       `tubiglink://payment/return?order_id=<id>`) to the existing
        `/payment/gcash/return` page — the server state machine stays authoritative.
      - Native clients send `native: 1` to `/api/payments/gcash/intent`; the route
-       then sets `return_url` to `aqualink://orders/<orderId>` (allowlist: the
-       aqualink:// scheme or the https app origin — never arbitrary schemes).
+       then sets `return_url` to `tubiglink://orders/<orderId>` (allowlist: the
+       tubiglink:// scheme or the https app origin — never arbitrary schemes).
        Web clients omit the flag and keep the https return URL.
      - The hosted checkout opens via `@capacitor/browser` on native
        (`src/lib/native.ts` `openExternalCheckout`, used by the cart + reorder
@@ -95,7 +132,7 @@ In the shell, the return must land back in the app. Two mechanisms are pre-wired
 
 ## CI (Android APK + AAB)
 
-`.github/workflows/android-build.yml` runs on push/PR to `v3` (and manually):
+`.github/workflows/android-build.yml` runs on push/PR to `main` and `v3` (and manually):
 `npm ci` → `npx cap sync android` → JDK 21 → `./gradlew assembleDebug` +
 `assembleRelease` + `bundleRelease`, uploading the debug APK, release APK, and the
 **release AAB** (the Google Play upload artifact) as artifacts.
@@ -115,7 +152,8 @@ runners `ANDROID_HOME` is provided by the preinstalled SDK.
 
 ## Owner-side prerequisites before store submission
 
-- [ ] **Real domain** (Plus custom domain) with TLS — swap `server.url`, publish
+- [ ] **Real domain** with TLS — set `CAP_SERVER_URL`, replace the `aqua.link`
+      App Links placeholder in `AndroidManifest.xml`, publish
       `assetlinks.json` with the signing cert SHA-256.
 - [ ] **Apple Developer** ($99/yr) + **Google Play** ($25 one-time) accounts.
 - [ ] **DTI/SEC entity registration** — unblocks Play org account (skips the
@@ -131,7 +169,9 @@ runners `ANDROID_HOME` is provided by the preinstalled SDK.
 - [ ] Device-test the GCash return flow in the shell (appUrlOpen handler +
       Browser plugin are shipped; see the GCash deep-link return PR for
       sandbox-test steps).
-- [ ] Later: Firebase project → `google-services.json` → FCM push (replaces polling).
+- [ ] Firebase project + `GOOGLE_SERVICES_JSON` secret + `FIREBASE_SERVICE_ACCOUNT`
+      (see Push notifications above).
+- [ ] Own support email (`SUPPORT_EMAIL` in `src/lib/constants.ts`).
 
 ## Verified on the dev box (this PR)
 

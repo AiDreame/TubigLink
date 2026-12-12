@@ -89,11 +89,11 @@ export async function POST(req: NextRequest) {
       process.env.NEXT_PUBLIC_APP_URL ||
       "https://151ddcb0324ec849a5e3e6c1f3692000.ctonew.app";
     const acceptUrl = `${inviteBaseUrl.replace(/\/+$/, "")}/station/staff/accept?token=${encodeURIComponent(inviteToken)}`;
-    const text = `You've been invited to join ${staff.station.name} on AquaLink PH.\n\nRole: ${staffRole}\n\nAccept your invitation: ${acceptUrl}\n\nThis invitation will expire once used.`;
+    const text = `You've been invited to join ${staff.station.name} on TubigLink.\n\nRole: ${staffRole}\n\nAccept your invitation: ${acceptUrl}\n\nThis invitation will expire once used.`;
     const html = `<!doctype html>
 <html lang="en">
   <body style="font-family: Arial, sans-serif; color: #172033; line-height: 1.5;">
-    <h1>You're invited to AquaLink PH</h1>
+    <h1>You're invited to TubigLink</h1>
     <p>You've been invited to join <strong>${staff.station.name}</strong> as a <strong>${staffRole}</strong>.</p>
     <p><a href="${acceptUrl}" style="display: inline-block; padding: 12px 20px; background: #0ea5e9; color: #fff; text-decoration: none; border-radius: 6px;">Accept invitation</a></p>
     <p>Or copy and paste this link into your browser:</p>
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
 </html>`;
     const emailResult = await sendEmail({
       to: email,
-      subject: `You're invited to join ${staff.station.name} on AquaLink PH`,
+      subject: `You're invited to join ${staff.station.name} on TubigLink`,
       html,
       text,
     });

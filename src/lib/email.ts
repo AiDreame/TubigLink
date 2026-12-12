@@ -27,7 +27,7 @@ export async function sendEmail({
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM || "AquaLink PH <onboarding@resend.dev>",
+        from: process.env.EMAIL_FROM || "TubigLink <onboarding@resend.dev>",
         to,
         subject,
         html,

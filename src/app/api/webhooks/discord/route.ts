@@ -11,7 +11,7 @@ import { ADMIN_COMMANDS, hasDiscordAdminRole, runAdminCommand } from "@/lib/disc
  * Privacy (owner): Discord-originated support replies must never expose the
  * staff member's personal Discord handle to customers. We therefore persist an
  * empty display name for those messages — the ticket renderers show STAFF
- * messages as "AquaLink Support" and omit the "· name" suffix whenever
+ * messages as "TubigLink Support" and omit the "· name" suffix whenever
  * authorName is falsy (checked in src/app/support/[id]/page.tsx and
  * src/app/orders/[id]/page.tsx). The bot keeps sending authorName in its
  * payloads (other consumers may use it); we simply don't store it here.
@@ -324,13 +324,13 @@ async function appendStaffReply(args: {
       userId: ticket.userId,
       type: "SUPPORT",
       title: "Support replied",
-      body: "AquaLink support replied to your issue report.",
+      body: "TubigLink support replied to your issue report.",
       link: `/support/${ticket.id}`,
     });
     await notifyAllAdmins({
       type: "SUPPORT",
       title: "Support replied to ticket",
-      body: `AquaLink support replied to a support ticket.`,
+      body: `TubigLink support replied to a support ticket.`,
       link: `/admin/support`,
     });
     return NextResponse.json({ success: true, data: message });
@@ -351,19 +351,19 @@ async function appendStaffReply(args: {
     userId: dispute!.customerId,
     type: "DISPUTE",
     title: "Support replied",
-    body: `AquaLink support replied to your issue report on order #${dispute!.orderId.slice(0, 8)}.`,
+    body: `TubigLink support replied to your issue report on order #${dispute!.orderId.slice(0, 8)}.`,
     link: `/orders/${dispute!.orderId}`,
   });
   await notifyStationUsers(dispute!.stationId, {
     type: "DISPUTE",
     title: "Support replied to dispute",
-    body: `AquaLink support replied to the dispute on order #${dispute!.orderId.slice(0, 8)}.`,
+    body: `TubigLink support replied to the dispute on order #${dispute!.orderId.slice(0, 8)}.`,
     link: "/dashboard/disputes",
   });
   await notifyAllAdmins({
     type: "DISPUTE",
     title: "Support replied to dispute",
-    body: `AquaLink support replied to the dispute on order #${dispute!.orderId.slice(0, 8)}.`,
+    body: `TubigLink support replied to the dispute on order #${dispute!.orderId.slice(0, 8)}.`,
     link: "/admin/disputes",
   });
 

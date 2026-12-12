@@ -1,4 +1,4 @@
-# AquaLink PH — Development Guide
+# TubigLink — Development Guide
 
 ## Prerequisites
 - **Node.js** 18+ (LTS recommended)
@@ -95,7 +95,7 @@ npx prisma studio         # Visual DB browser
 | `NEXTAUTH_URL` | Yes | App URL (e.g., http://localhost:3000) |
 | `NEXTAUTH_SECRET` | Yes | Random string for JWT encryption |
 | `NEXT_PUBLIC_APP_URL` | Yes | Public app URL |
-| `NEXT_PUBLIC_APP_NAME` | No | App name (defaults to "AquaLink PH") |
+| `NEXT_PUBLIC_APP_NAME` | No | App name (defaults to "TubigLink") |
 | `NEXT_PUBLIC_DEFAULT_LAT/LNG` | No | Default map center (Manila) |
 
 ## Architecture Decisions

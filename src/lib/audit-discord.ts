@@ -297,7 +297,7 @@ export async function deliverAuditToDiscord(entry: AuditDiscordEntry): Promise<v
             title: `🧾 ${actionLabel(action)}`,
             description,
             color: actionColor(action),
-            footer: { text: `AquaLink audit · ${ph}` },
+            footer: { text: `TubigLink audit · ${ph}` },
             timestamp: date.toISOString(),
           },
         ],

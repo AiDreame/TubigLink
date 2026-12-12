@@ -5,17 +5,17 @@ import { Button } from "@/components/ui/button";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "Terms of Service — AquaLink PH",
+  title: "Terms of Service — TubigLink",
   description:
-    "The terms that govern your use of the AquaLink PH marketplace, as a customer or as a water station provider.",
+    "The terms that govern your use of the TubigLink marketplace, as a customer or as a water station provider.",
 };
 
 const SECTIONS: { heading: string; body: string[] }[] = [
   {
     heading: "What these terms cover",
     body: [
-      "AquaLink PH is a two-sided marketplace: customers order drinking water from water refilling stations near them, and stations fulfill and deliver those orders. AquaLink is the platform that connects the two — we handle ordering, payment, disputes, and station payouts. We are not the delivery carrier, and we do not own or operate the water stations.",
-      "By creating an account, listing a station, or placing an order through AquaLink PH, you agree to these terms. If you do not agree, please do not use the app.",
+      "TubigLink is a two-sided marketplace: customers order drinking water from water refilling stations near them, and stations fulfill and deliver those orders. TubigLink is the platform that connects the two — we handle ordering, payment, disputes, and station payouts. We are not the delivery carrier, and we do not own or operate the water stations.",
+      "By creating an account, listing a station, or placing an order through TubigLink, you agree to these terms. If you do not agree, please do not use the app.",
     ],
   },
   {
@@ -32,7 +32,7 @@ const SECTIONS: { heading: string; body: string[] }[] = [
     body: [
       "Placing an order works like this: browse the station list to find a station near you, add the products you want (purified, mineral, or alkaline), go to checkout with your delivery address, and pay with GCash. The station then prepares your order and delivers it to your door.",
       "Orders move through these statuses: Pending → Accepted → Preparing → Out for delivery → Delivered. Orders can also be cancelled before they are delivered. You can follow the status of any order on its order page.",
-      "Delivery is performed by the station's own driver or rider. AquaLink connects you with the station, but the station is responsible for preparing, handing off, and delivering your order.",
+      "Delivery is performed by the station's own driver or rider. TubigLink connects you with the station, but the station is responsible for preparing, handing off, and delivering your order.",
       "When your order arrives you can confirm delivery in the app. If you don't confirm, the delivery is automatically confirmed 24 hours after the station marks it as delivered — that is what starts the clock for reporting an issue (see Refunds & disputes).",
     ],
   },
@@ -41,16 +41,16 @@ const SECTIONS: { heading: string; body: string[] }[] = [
     body: [
       "Orders are paid online, today via GCash through PayMongo's secure checkout. The full order total is charged at checkout — there are no hidden charges and nothing extra is billed for the order afterward.",
       "Your order total is the product subtotal plus the station's delivery fee, if the station charges one. Each station sets its own delivery fee, shown at checkout before you pay.",
-      "Your payment credentials stay inside the GCash app — AquaLink never sees or stores your e-wallet PIN or card numbers.",
-      "Customer payments land in AquaLink's account. Station earnings are paid out weekly, as described under Water station terms.",
+      "Your payment credentials stay inside the GCash app — TubigLink never sees or stores your e-wallet PIN or card numbers.",
+      "Customer payments land in TubigLink's account. Station earnings are paid out weekly, as described under Water station terms.",
     ],
   },
   {
     heading: "Refunds & disputes",
     body: [
       "If your order is wrong, damaged, or never arrived, report it on the order page within 36 hours of the delivery being confirmed (your confirmation, or the automatic confirmation 24 hours after delivery). The report opens a dispute with the station.",
-      "The station has 24 hours to respond. If the station's response does not resolve the issue, the AquaLink team reviews the report.",
-      "If a report is upheld, you get a refund to your original payment method through PayMongo — AquaLink resolves upheld reports with refunds, not re-deliveries. The refund lands according to PayMongo's and GCash's processing times.",
+      "The station has 24 hours to respond. If the station's response does not resolve the issue, the TubigLink team reviews the report.",
+      "If a report is upheld, you get a refund to your original payment method through PayMongo — TubigLink resolves upheld reports with refunds, not re-deliveries. The refund lands according to PayMongo's and GCash's processing times.",
       "While a dispute is open, the disputed amount is held from the station's payout. If the report is rejected, the hold is released back to the station's earnings.",
       "Report issues honestly and only when something is actually wrong — deliberately false or abusive reports are prohibited (see Prohibited conduct).",
     ],
@@ -61,8 +61,8 @@ const SECTIONS: { heading: string; body: string[] }[] = [
       "To list a station, complete station onboarding: station details, the required documents, and your location. Your station must be verified before it appears in the customer app, and we may ask you to re-verify from time to time.",
       "The provider dashboard lets you manage your products, process orders, coordinate staff, track earnings and payouts, and update payout settings — your station's online storefront lives there.",
       "Staff you invite are your responsibility: they act on your station's account, and you are accountable for what they do in it.",
-      "Fees: AquaLink's commission is 1.5% of the order total (including the delivery fee), applied to every payment method. PayMongo's payment processing fees are the station's cost. Each payout transfer costs ₱10, with one free transfer per week, deducted from the payout. There are no other fees.",
-      "Payouts: customer payments land in AquaLink's account, and your net earnings are paid out weekly to your bank account or GCash. Your net for an order is the order total minus the PayMongo processing fee and the 1.5% AquaLink commission. Amounts under an open dispute are held until the issue is resolved.",
+      "Fees: TubigLink's commission is 1.5% of the order total (including the delivery fee), applied to every payment method. PayMongo's payment processing fees are the station's cost. Each payout transfer costs ₱10, with one free transfer per week, deducted from the payout. There are no other fees.",
+      "Payouts: customer payments land in TubigLink's account, and your net earnings are paid out weekly to your bank account or GCash. Your net for an order is the order total minus the PayMongo processing fee and the 1.5% TubigLink commission. Amounts under an open dispute are held until the issue is resolved.",
       "If you delete your account, your station is taken offline (deactivated) and stops accepting new orders; its past orders and payout records are kept for legal purposes.",
     ],
   },
@@ -72,7 +72,7 @@ const SECTIONS: { heading: string; body: string[] }[] = [
       "Fraud and deception: fake accounts, stolen or misused payment methods, deliberately false issue reports, or chargeback abuse.",
       "Abuse: harassing, threatening, or defrauding customers, station staff, delivery riders, or other users.",
       "Unsafe or unauthorized selling: offering water that isn't what you advertise, or using the platform to sell anything other than drinking-water delivery from a verified station.",
-      "Bulk reselling: ordering through AquaLink to resell water commercially outside the app instead of using your station's own storefront or a wholesale arrangement.",
+      "Bulk reselling: ordering through TubigLink to resell water commercially outside the app instead of using your station's own storefront or a wholesale arrangement.",
       "Interfering with the service: tampering with orders, payments, or delivery statuses; scraping; automated abuse; or anything that disrupts the app for other users.",
       "Breaking these rules can lead to suspension or termination of your account, and upheld refunds where applicable.",
     ],
@@ -80,8 +80,8 @@ const SECTIONS: { heading: string; body: string[] }[] = [
   {
     heading: "Limitation of liability",
     body: [
-      "AquaLink is the platform, not the delivery carrier. Stations are responsible for their own products, staff, and deliveries — including the quality and safety of the water they sell and whether they deliver on time.",
-      "To the fullest extent permitted by law, AquaLink is not liable for a station's products, delivery delays or failures, or the conduct of station staff or riders.",
+      "TubigLink is the platform, not the delivery carrier. Stations are responsible for their own products, staff, and deliveries — including the quality and safety of the water they sell and whether they deliver on time.",
+      "To the fullest extent permitted by law, TubigLink is not liable for a station's products, delivery delays or failures, or the conduct of station staff or riders.",
       "Nothing in these terms limits liability that cannot be limited under applicable law.",
       "These terms are governed by the laws of the Republic of the Philippines, and any disputes are subject to the jurisdiction of its courts.",
     ],
@@ -99,7 +99,7 @@ const SECTIONS: { heading: string; body: string[] }[] = [
     heading: "Changes to these terms",
     body: [
       "We may update these terms as the service evolves. The \u201cLast updated\u201d date at the top of this page always reflects the current version, and meaningful changes are communicated in the app.",
-      "Continuing to use AquaLink PH after an update means you accept the revised terms. If you don't agree with a change, you can stop using the app and delete your account at any time.",
+      "Continuing to use TubigLink after an update means you accept the revised terms. If you don't agree with a change, you can stop using the app and delete your account at any time.",
     ],
   },
   {
@@ -132,7 +132,7 @@ export default function TermsPage() {
 
       <main className="max-w-xl mx-auto p-4 space-y-6">
         <p className="text-sm text-muted-foreground">
-          Last updated: September 2026. These terms describe how AquaLink PH
+          Last updated: September 2026. These terms describe how TubigLink
           works and what we expect from customers and water stations. They are
           a factual description of this app — not legal advice.
         </p>

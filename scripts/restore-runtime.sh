@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# restore-runtime.sh — one-command recovery for the AquaLink PH local runtime
+# restore-runtime.sh — one-command recovery for the TubigLink local runtime
 # after a sandbox machine replacement (which wipes /tmp: the node_modules
 # install target and the npm cache die with it).
 #
@@ -64,7 +64,7 @@ TUNNEL_FALLBACK="https://151ddcb0324ec849a5e3e6c1f3692000.ctonew.app"
 [ -d "$APP_DIR" ] || fail "app dir not found: $APP_DIR"
 [ -f "$APP_DIR/package.json" ] || fail "no package.json in $APP_DIR (not an app checkout?)"
 
-log "=== AquaLink PH runtime restore ==="
+log "=== TubigLink runtime restore ==="
 log "APP_DIR=$APP_DIR  INSTALL_DIR=$INSTALL_DIR  SITE_DIR=$SITE_DIR"
 [ -n "$DRY_RUN" ] && log "DRY-RUN is ON — printing the plan, changing nothing"
 
@@ -76,7 +76,7 @@ http_code() { # url, max-time
   curl -s -o /dev/null -w "%{http_code}" --max-time "${2:-8}" "$1" 2>/dev/null || echo 000
 }
 
-title_matches() { case "$1" in *"AquaLink PH"*) return 0 ;; *) return 1 ;; esac; }
+title_matches() { case "$1" in *"TubigLink"*) return 0 ;; *) return 1 ;; esac; }
 
 app_healthy() {
   local code title
@@ -310,7 +310,7 @@ kill_site_stack() {
 start_app() {
   local detach="setsid nohup"
   command -v setsid >/dev/null 2>&1 || detach="nohup"
-  log "starting AquaLink: cd $APP_DIR && $detach npm run start -- -p $APP_PORT > $APP_LOG 2>&1 &"
+  log "starting TubigLink: cd $APP_DIR && $detach npm run start -- -p $APP_PORT > $APP_LOG 2>&1 &"
   [ -n "$DRY_RUN" ] && return 0
   ( cd "$APP_DIR" && $detach npm run start -- -p "$APP_PORT" > "$APP_LOG" 2>&1 < /dev/null & )
   local i=0 ok=""
@@ -347,7 +347,7 @@ start_app() {
     return 1
   fi
   log "app Ready"
-  if app_healthy; then log "app confirmed on :$APP_PORT (200 + AquaLink PH title)"; fi
+  if app_healthy; then log "app confirmed on :$APP_PORT (200 + TubigLink title)"; fi
   return 0
 }
 
@@ -513,7 +513,7 @@ verify() {
   if [ "$code" = "200" ] && title_matches "$title"; then
     log "PASS  app  :$APP_PORT -> $code, title '$title'"
   else
-    log "FAIL  app  :$APP_PORT -> code=$code title='$title' (expected 200 + 'AquaLink PH')"; ok=0
+    log "FAIL  app  :$APP_PORT -> code=$code title='$title' (expected 200 + 'TubigLink')"; ok=0
   fi
   local turl tcode; turl=$(tunnel_url); tcode=$(http_code "$turl/" 20)
   if [ "$tcode" = "200" ]; then log "PASS  tunnel $turl -> 200"

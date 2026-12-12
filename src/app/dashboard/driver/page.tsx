@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import toast from "react-hot-toast";
 import { normalizePhoneForDialing } from "@/lib/phone";
+import { DeliverySharingBanner } from "@/components/shared/DeliverySharingBanner";
 
 interface OrderItem {
   id: string;
@@ -274,6 +275,11 @@ export default function DriverDashboardPage() {
           Refresh
         </Button>
       </div>
+
+      {/* Live location for customers of orders out for delivery */}
+      <DeliverySharingBanner
+        activeOrderIds={(data?.grouped ?? []).flatMap((g) => g.orders).filter((o) => o.status === "OUT_FOR_DELIVERY").map((o) => o.id)}
+      />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-3 gap-3">

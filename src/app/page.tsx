@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { signOut } from "@/lib/sign-out";
 import { Search, MapPin, Droplets, Star, ChevronRight, User, LogOut, Package, Settings, Store, ShoppingBag, MapPinned, TrendingUp, ArrowRight, Clock, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +28,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CustomerDashboard } from "@/components/customer/Dashboard";
 
-// Home page component — landing screen for AquaLink PH
+// Home page component — landing screen for TubigLink
 export default function HomePage() {
   const { data: session, status } = useSession();
   const { selectedCity, selectedProvince, selectedCityProvince, selectedRegion, nearMe, getRegionTagline } = useCityStore();
@@ -136,7 +137,7 @@ export default function HomePage() {
               <Droplets className="h-5 w-5 text-white" />
             </div>
             <span className="text-lg font-bold text-blue-900 dark:text-blue-100">
-              AquaLink <span className="text-blue-600 dark:text-blue-400">PH</span>
+              TubigLink <span className="text-blue-600 dark:text-blue-400">PH</span>
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -491,7 +492,7 @@ export default function HomePage() {
                   All 17 Regions of the Philippines
                 </h3>
                 <p className="text-sm text-blue-600 dark:text-blue-400 mb-4">
-                  From Batanes to Tawi-Tawi, water stations across the entire archipelago can list and deliver on AquaLink PH.
+                  From Batanes to Tawi-Tawi, water stations across the entire archipelago can list and deliver on TubigLink.
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-blue-600 dark:text-blue-400">
                   <span>NCR</span>
@@ -524,7 +525,7 @@ export default function HomePage() {
               May water station ka ba?
             </h2>
             <p className="text-blue-100 mb-6 max-w-lg mx-auto">
-              Join AquaLink PH and reach more customers. Free onboarding — no
+              Join TubigLink and reach more customers. Free onboarding — no
               fees, no commitments.
             </p>
             <Button
@@ -543,7 +544,7 @@ export default function HomePage() {
       {/* ─── Footer ─────────────────────────────────────── */}
       <footer className="border-t border-border bg-card">
         <div className="mx-auto max-w-7xl px-4 py-8 text-center text-sm text-muted-foreground">
-          <p>© 2026 AquaLink PH. Tubig, delivered! 🇵🇭</p>
+          <p>© 2026 TubigLink. Tubig, delivered! 🇵🇭</p>
           <p className="mt-1 text-xs text-muted-foreground/70">
             Nationwide delivery across all 17 regions of the Philippines 🇵🇭
           </p>

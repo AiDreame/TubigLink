@@ -227,7 +227,7 @@ export default function MyDashboardPage() {
           const payRes = await fetch("/api/payments/gcash/intent", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            // `native` selects the aqualink:// return_url family in the shell.
+            // `native` selects the tubiglink:// return_url family in the shell.
             body: JSON.stringify({ orderId: order.id, idempotencyKey, native: isNativePlatform() ? 1 : undefined }),
           });
           payResult = await payRes.json();
@@ -252,7 +252,7 @@ export default function MyDashboardPage() {
           toast.success(MESSAGES.reorderSuccess);
           fetchDashboard();
           setRedirectingOrderId(order.id);
-          // Native: in-app browser so the aqualink:// return fires back into
+          // Native: in-app browser so the tubiglink:// return fires back into
           // the app; web: unchanged full-page checkout navigation.
           void openExternalCheckout(nextAction.url);
           return;

@@ -28,7 +28,7 @@ import { botFetch, getDiscordConfig, DEFAULT_TICKETS_CATEGORY_ID } from "./disco
 const CRASH_COLOR = 0xed4245;
 const CRASH_CHANNEL_NAME = "crash-reports";
 const CRASH_CHANNEL_TOPIC =
-  "AquaLink app crash reports — uncaught client errors & render failures. Triage here.";
+  "TubigLink app crash reports — uncaught client errors & render failures. Triage here.";
 /** details JSON is compact-capped like recordAudit's safeDetails (4KB). */
 const DETAILS_CAP = 4000;
 
@@ -177,9 +177,9 @@ export async function pushCrashReportToDiscord(report: CrashReport): Promise<voi
           {
             title: "💥 App crash",
             color: CRASH_COLOR,
-            description: "A client-side error was reported by the AquaLink app.",
+            description: "A client-side error was reported by the TubigLink app.",
             fields,
-            footer: { text: `AquaLink telemetry · ${ph}` },
+            footer: { text: `TubigLink telemetry · ${ph}` },
             timestamp: date.toISOString(),
           },
         ],

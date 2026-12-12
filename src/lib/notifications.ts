@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
+import { sendPushToUser } from "@/lib/push";
 
 /**
  * Notification types surfaced by the in-app bell.
@@ -50,7 +51,10 @@ export async function createNotification(
     });
   } catch (error) {
     console.error("[notifications] create failed (non-blocking):", error);
+    return;
   }
+  // Also push it to the user's phones (no-op until Firebase is configured).
+  void sendPushToUser(input.userId, { title: input.title, body: input.body, link: input.link });
 }
 
 /**

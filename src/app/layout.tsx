@@ -12,8 +12,8 @@ const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: {
-    default: "AquaLink PH — Tubig, delivered!",
-    template: "%s | AquaLink PH",
+    default: "TubigLink — Tubig, delivered!",
+    template: "%s | TubigLink",
   },
   description:
     "Order purified, mineral, and alkaline drinking water for delivery. Find local water refilling stations near you anywhere in the Philippines.",
@@ -26,10 +26,10 @@ export const metadata: Metadata = {
     "purified water",
     "mineral water",
     "alkaline water",
-    "aqualink",
+    "tubiglink",
   ],
-  authors: [{ name: "AquaLink PH" }],
-  creator: "AquaLink PH",
+  authors: [{ name: "TubigLink" }],
+  creator: "TubigLink",
   manifest: "/manifest.json",
   icons: {
     icon: "/icons/icon-192.png",
@@ -88,7 +88,7 @@ export default function RootLayout({
           {/* App-wide crash capture: window handlers + render-error boundary
               (fire-and-forget telemetry; never affects UX — see CrashReporter). */}
           <CrashReporter />
-          {/* Native shell (Capacitor) only: routes aqualink:// GCash-return
+          {/* Native shell (Capacitor) only: routes tubiglink:// GCash-return
               deep links to the existing /payment/gcash/return page. Web: no-op. */}
           <CapNativeBridge />
           <CrashBoundary>

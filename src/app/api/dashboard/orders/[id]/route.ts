@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { clearDeliveryLocation } from "@/lib/delivery-tracking";
 import { createNotification } from "@/lib/notifications";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -91,6 +92,9 @@ export async function PUT(
         station: { select: { name: true } },
       },
     });
+
+    // Live location is only kept while the order is out for delivery.
+    if (status !== "OUT_FOR_DELIVERY") await clearDeliveryLocation(updatedOrder.id).catch(() => {});
 
     // Notify the customer about status change
     await createNotification({

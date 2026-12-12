@@ -154,7 +154,7 @@ export default function CartPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // No paymentMethodId — the server creates the GCash PaymentMethod
-        // server-side via the PayMongo client. `native` selects the aqualink://
+        // server-side via the PayMongo client. `native` selects the tubiglink://
         // return_url family in the native shell (web omits it → https return).
         body: JSON.stringify({ orderId, idempotencyKey, native: isNativePlatform() ? 1 : undefined }),
       });
@@ -192,7 +192,7 @@ export default function CartPage() {
         setCheckoutPhase("redirecting");
         clearCart();
         // Native: opens in the in-app browser (Browser plugin) so the return
-        // redirect fires as an aqualink:// intent back into the app. Web:
+        // redirect fires as an tubiglink:// intent back into the app. Web:
         // unchanged full-page navigation to the hosted checkout.
         void openExternalCheckout(nextAction.url);
         return;

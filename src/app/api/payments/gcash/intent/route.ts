@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       );
     }
     // Native clients (Capacitor shell) signal `native` so the GCash return
-    // uses the aqualink:// custom scheme (routes back into the app). Web keeps
+    // uses the tubiglink:// custom scheme (routes back into the app). Web keeps
     // the https app origin. The signal only selects between these two allow-
     // listed families — it never carries a scheme/host of the client's choice.
     const isNative =
@@ -126,11 +126,11 @@ export async function POST(req: NextRequest) {
 
     // Return URL for the GCash hosted checkout redirect — two allowlisted
     // families only, constructed server-side (never from client input):
-    //   - native shell → aqualink:// custom scheme; the OS hands it back to
+    //   - native shell → tubiglink:// custom scheme; the OS hands it back to
     //     the app and CapNativeBridge routes it to /payment/gcash/return.
     //   - web → https app origin (NEXT_PUBLIC_APP_URL), the current behavior.
     const returnUrl = isNative
-      ? `aqualink://orders/${encodeURIComponent(order.id)}`
+      ? `tubiglink://orders/${encodeURIComponent(order.id)}`
       : `${getPayMongoConfig().appUrl}/payment/gcash/return?order_id=${encodeURIComponent(order.id)}`;
 
     // ── Idempotent retry: the client reuses the same key per order so a
@@ -270,7 +270,7 @@ export async function POST(req: NextRequest) {
 
     const created = await createPaymentIntent({
       amountCentavos: Math.round(order.total * 100),
-      description: `AquaLink PH Order #${order.id.slice(-8)}`,
+      description: `TubigLink Order #${order.id.slice(-8)}`,
       metadata: { order_id: order.id },
       idempotencyKey,
     });

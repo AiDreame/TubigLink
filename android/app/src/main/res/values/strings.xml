@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">AquaLink</string>
-    <string name="title_activity_main">AquaLink</string>
-    <string name="package_name">ph.aqualink.app</string>
-    <string name="custom_url_scheme">ph.aqualink.app</string>
+    <string name="app_name">TubigLink</string>
+    <string name="title_activity_main">TubigLink</string>
+    <string name="package_name">ph.tubiglink.app</string>
+    <string name="custom_url_scheme">ph.tubiglink.app</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Delivery location sharing</string>
 </resources>

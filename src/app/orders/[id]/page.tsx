@@ -41,6 +41,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import DisputeEvidence, { isImageEvidence } from "@/components/shared/DisputeEvidence";
 import { MESSAGES } from "@/lib/constants";
 import { useLiveRefresh, LIVE_REFRESH_INTERVAL_MS } from "@/hooks/use-live-refresh";
+import { LiveDeliveryMap } from "@/components/shared/LiveDeliveryMap";
 
 function paymentStatusLabel(status: string): string {
   switch (status) {
@@ -161,6 +162,11 @@ export default function OrderDetailPage() {
     fetchOrder(id);
     fetchDispute(id);
   }, LIVE_REFRESH_INTERVAL_MS);
+
+  // The live map reports the delivery has ended: reload so the new status shows at once.
+  const liveEnded = useCallback(() => {
+    fetchOrder(params.id as string);
+  }, [fetchOrder, params.id]);
 
   const handleSubmitDispute = async () => {
     if (!order) return;
@@ -419,7 +425,7 @@ export default function OrderDetailPage() {
               }
             >
               <p className="font-semibold text-card-foreground text-[11px]">
-                {msg.authorRole === "STAFF" || msg.authorRole === "ADMIN" ? "AquaLink Support" : msg.authorRole === "STATION" ? "Station" : "You"}
+                {msg.authorRole === "STAFF" || msg.authorRole === "ADMIN" ? "TubigLink Support" : msg.authorRole === "STATION" ? "Station" : "You"}
                 {msg.authorName ? <span className="font-normal text-muted-foreground"> · {msg.authorName}</span> : null}
               </p>
               <p className="text-card-foreground whitespace-pre-wrap break-words">{msg.content}</p>
@@ -519,6 +525,11 @@ export default function OrderDetailPage() {
             })}
           </div>
         </div>
+
+        {/* Live rider location while the order is out for delivery */}
+        {order.status === "OUT_FOR_DELIVERY" && (
+          <LiveDeliveryMap orderId={order.id} onEnded={liveEnded} />
+        )}
 
         {/* Delivery Confirmation — only for DELIVERED orders */}
         {order.status === "DELIVERED" && (

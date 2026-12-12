@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
     userId: user.id,
     type: "SUPPORT",
     title: "Issue report received",
-    body: "We received your issue report. AquaLink support will reply here shortly.",
+    body: "We received your issue report. TubigLink support will reply here shortly.",
     link: `/support/${ticket.id}`,
   });
 

@@ -4,9 +4,9 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — AquaLink PH",
+  title: "Privacy Policy — TubigLink",
   description:
-    "How AquaLink PH collects, uses, shares, retains, and deletes your personal data.",
+    "How TubigLink collects, uses, shares, retains, and deletes your personal data.",
 };
 
 const SECTIONS: { heading: string; body: string[] }[] = [
@@ -86,7 +86,7 @@ export default function PrivacyPage() {
 
       <main className="max-w-xl mx-auto p-4 space-y-6">
         <p className="text-sm text-muted-foreground">
-          Last updated: September 2026. This policy describes what AquaLink PH
+          Last updated: September 2026. This policy describes what TubigLink
           collects and what happens to it. It is a factual description of this
           app — not legal advice.
         </p>

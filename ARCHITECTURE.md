@@ -1,4 +1,4 @@
-# AquaLink PH — Comprehensive Technical Documentation
+# TubigLink — Comprehensive Technical Documentation
 
 ## 1. 📋 Feature Roadmap
 

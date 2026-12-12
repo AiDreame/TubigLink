@@ -80,9 +80,9 @@ export async function POST(req: NextRequest) {
     // FAILED (delivery not confirmed) — the record still exists for retry.
     const emailPromise = sendEmail({
       to: station.user.email || "",
-      subject: "Your AquaLink payout security code",
-      text: `Your AquaLink payout security code is ${code}. It expires in 10 minutes.`,
-      html: `<p>Your AquaLink payout security code is <strong>${code}</strong>.</p><p>It expires in 10 minutes.</p>`,
+      subject: "Your TubigLink payout security code",
+      text: `Your TubigLink payout security code is ${code}. It expires in 10 minutes.`,
+      html: `<p>Your TubigLink payout security code is <strong>${code}</strong>.</p><p>It expires in 10 minutes.</p>`,
     });
     const timeout = new Promise<SendEmailResult>((resolve) =>
       setTimeout(() => resolve({ ok: false, error: "Email send timed out" }), EMAIL_SEND_TIMEOUT_MS)

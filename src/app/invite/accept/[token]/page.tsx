@@ -71,7 +71,7 @@ export default function AcceptInvitePage() {
         invitedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
         expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
         status: "valid",
-        message: "Hi! I'd like to invite you to join the AquaLink PH admin team as a Moderator. Looking forward to working with you!",
+        message: "Hi! I'd like to invite you to join the TubigLink admin team as a Moderator. Looking forward to working with you!",
       };
       setInvite(mockInvite);
       setInviteStatus("valid");
@@ -99,7 +99,7 @@ export default function AcceptInvitePage() {
     await new Promise((r) => setTimeout(r, 2000));
     setInviteStatus("accepted");
     setIsAccepting(false);
-    toast.success("Welcome to AquaLink PH! Your account has been created.");
+    toast.success("Welcome to TubigLink! Your account has been created.");
   };
 
   const handleDecline = async () => {
@@ -161,7 +161,7 @@ export default function AcceptInvitePage() {
               This invitation link is invalid or has expired. Please contact the person who invited you for a new link.
             </p>
             <Button asChild className="rounded-xl mt-4">
-              <Link href="/">Go to AquaLink PH</Link>
+              <Link href="/">Go to TubigLink</Link>
             </Button>
           </CardContent>
         </Card>
@@ -206,7 +206,7 @@ export default function AcceptInvitePage() {
           </div>
           <h1 className="text-2xl font-bold text-foreground">You're Invited!</h1>
           <p className="text-muted-foreground mt-1">
-            Join the AquaLink PH team
+            Join the TubigLink team
           </p>
         </div>
 
@@ -344,7 +344,7 @@ export default function AcceptInvitePage() {
         </Card>
 
         <p className="text-center text-xs text-muted-foreground">
-          By accepting, you agree to AquaLink PH's terms and conditions.
+          By accepting, you agree to TubigLink's terms and conditions.
         </p>
       </div>
     </div>

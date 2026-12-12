@@ -24,7 +24,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/shared/NotificationBell";
 import { cn } from "@/lib/utils";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { signOut } from "@/lib/sign-out";
 
 const sidebarItems = [
   { label: "Overview", icon: LayoutDashboard, href: "/dashboard" },
@@ -97,7 +98,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Droplets className="h-5 w-5 text-white" />
             </div>
             <span className="font-bold text-lg tracking-tight dark:text-white">
-              AquaLink <span className="text-blue-600">Driver</span>
+              TubigLink <span className="text-blue-600">Driver</span>
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -142,7 +143,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center">
               <Droplets className="h-5 w-5 text-white" />
             </div>
-            <span className="font-bold text-xl tracking-tight dark:text-white">AquaLink <span className="text-blue-600">Pro</span></span>
+            <span className="font-bold text-xl tracking-tight dark:text-white">TubigLink <span className="text-blue-600">Pro</span></span>
           </div>
 
           <nav className="flex-1 space-y-1">

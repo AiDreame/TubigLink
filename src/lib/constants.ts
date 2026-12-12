@@ -1,6 +1,6 @@
-// AquaLink PH — Philippines-specific constants
+// TubigLink — Philippines-specific constants
 
-export const APP_NAME = "AquaLink PH";
+export const APP_NAME = "TubigLink";
 export const APP_TAGLINE = "Tubig, delivered!";
 
 // Monitored team inbox — works today. Swap once a custom domain is live.
@@ -905,7 +905,7 @@ export const DEFAULT_ZOOM = 12;
 
 // Filipino-friendly messages
 export const MESSAGES = {
-  welcome: "Welcome to AquaLink PH!",
+  welcome: "Welcome to TubigLink!",
   tagline: "Tubig sa iyong pintuan. Sulit, mabilis, at sigurado.",
   noStations: "Walang nakitang water station sa iyong lugar.",
   noStationProducts: "This station hasn't added products yet.",
@@ -932,7 +932,7 @@ export const MESSAGES = {
   noStationsFound: "No stations found yet. Be the first to list your station!",
   registerAsStation: "Register as a Water Station",
   ctaTitle: "May water station ka ba?",
-  ctaDesc: "Join AquaLink PH and reach more customers. Free onboarding — no fees, no commitments.",
+  ctaDesc: "Join TubigLink and reach more customers. Free onboarding — no fees, no commitments.",
   ctaButton: "List Your Station Free",
   // Stations page
   allTypes: "All Types",
@@ -990,7 +990,7 @@ export const MESSAGES = {
   helpSupport: "Help & Support",
   logOut: "Log Out",
   // Auth
-  welcomeBack: "Welcome to AquaLink PH",
+  welcomeBack: "Welcome to TubigLink",
   loginDesc: "Log in to order your water delivery",
   phoneNumber: "Phone Number",
   password: "Password",
@@ -1007,7 +1007,7 @@ export const MESSAGES = {
   signUp: "Sign up",
   haveAccount: "Already have an account?",
   // Register
-  joinTitle: "Join AquaLink PH",
+  joinTitle: "Join TubigLink",
   joinDesc: "Start ordering or selling water delivery",
   customer: "Customer",
   waterStation: "Water Station",
@@ -1046,7 +1046,7 @@ export const MESSAGES = {
   editStation: "Edit Station",
   // Admin
   systemOverview: "System Overview",
-  globalMetrics: "Global performance metrics for AquaLink PH.",
+  globalMetrics: "Global performance metrics for TubigLink.",
   totalStations: "Total Stations",
   totalUsers: "Total Users",
   activeAreas: "Active Areas",

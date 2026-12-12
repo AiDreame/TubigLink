@@ -1,6 +1,6 @@
 {
-  "name": "AquaLink PH",
-  "short_name": "AquaLink",
+  "name": "TubigLink",
+  "short_name": "TubigLink",
   "description": "Water delivery marketplace — Tubig, delivered!",
   "start_url": "/",
   "display": "standalone",

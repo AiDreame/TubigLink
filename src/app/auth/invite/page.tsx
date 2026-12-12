@@ -111,7 +111,7 @@ function AcceptInviteContent() {
             </div>
             <h2 className="text-xl font-bold text-gray-900 dark:text-white">Invalid Invitation</h2>
             <p className="text-sm text-gray-500">This invitation link is invalid or has expired.</p>
-            <Button asChild className="rounded-xl mt-4"><Link href="/">Go to AquaLink PH</Link></Button>
+            <Button asChild className="rounded-xl mt-4"><Link href="/">Go to TubigLink</Link></Button>
           </CardContent>
         </Card>
       </div>
@@ -149,7 +149,7 @@ function AcceptInviteContent() {
             <UserPlus className="h-7 w-7 text-white" />
           </div>
           <h1 className="text-2xl font-bold text-foreground">You're Invited!</h1>
-          <p className="text-muted-foreground mt-1">Join {stationName} on AquaLink PH</p>
+          <p className="text-muted-foreground mt-1">Join {stationName} on TubigLink</p>
         </div>
 
         {/* Invite Info */}

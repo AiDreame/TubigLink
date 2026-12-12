@@ -928,7 +928,7 @@ export default function StationOnboardingPage() {
           </Link>
           <div className="flex items-center gap-2">
             <Droplets className="h-5 w-5 text-blue-600" />
-            <span className="font-bold text-sm">AquaLink PH — Station Onboarding</span>
+            <span className="font-bold text-sm">TubigLink — Station Onboarding</span>
           </div>
         </div>
       </div>

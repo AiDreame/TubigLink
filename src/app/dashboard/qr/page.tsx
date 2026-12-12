@@ -53,7 +53,7 @@ export default function StationQrPage() {
     );
   }
 
-  const filename = `aqualink-${data.station.slug || data.station.id}-qr.png`;
+  const filename = `tubiglink-${data.station.slug || data.station.id}-qr.png`;
   const pngUrl = "/api/dashboard/qr/png";
   const inlinePngUrl = `${pngUrl}?inline=1`;
 
@@ -65,7 +65,7 @@ export default function StationQrPage() {
           <h1 className="text-2xl font-bold">QR Code</h1>
           <p className="mt-1 max-w-xl text-sm text-gray-500 dark:text-gray-400">
             Print this code and display it at your station. Customers scan it
-            with their phone camera and land straight on your AquaLink store
+            with their phone camera and land straight on your TubigLink store
             page to browse and order.
           </p>
         </div>
@@ -86,12 +86,12 @@ export default function StationQrPage() {
       {/* The QR card — the only element that prints. */}
       <div className="qr-card mx-auto w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm print:max-w-none print:rounded-none print:border-0 print:bg-white print:p-2 print:shadow-none">
         <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
-          AquaLink PH
+          TubigLink
         </p>
         <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-gray-900">
           {data.station.name}
         </h2>
-        <p className="mt-1 text-sm text-gray-500">Scan to order from us on AquaLink</p>
+        <p className="mt-1 text-sm text-gray-500">Scan to order from us on TubigLink</p>
 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

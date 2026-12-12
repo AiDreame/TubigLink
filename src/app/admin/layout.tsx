@@ -20,7 +20,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { NotificationBell } from "@/components/shared/NotificationBell";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { signOut } from "@/lib/sign-out";
 
 const sidebarItems = [
   { label: "Overview", icon: BarChart3, href: "/admin" },
@@ -58,7 +59,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <div className="h-8 w-8 rounded-lg bg-blue-500 flex items-center justify-center">
               <ShieldAlert className="h-5 w-5 text-white" />
             </div>
-            <span className="font-bold text-xl tracking-tight">AquaLink <span className="text-blue-500">Admin</span></span>
+            <span className="font-bold text-xl tracking-tight">TubigLink <span className="text-blue-500">Admin</span></span>
           </div>
 
           <nav className="flex-1 space-y-1">

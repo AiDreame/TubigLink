@@ -7,7 +7,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-        <string>AquaLink</string>
+        <string>TubigLink</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -26,14 +26,14 @@
     <true/>
     <key>CFBundleURLTypes</key>
     <array>
-        <!-- GCash payment return — custom scheme (mirrors the Android aqualink:// filter).
+        <!-- GCash payment return — custom scheme (mirrors the Android tubiglink:// filter).
              Production alternative: universal links (associated domains) on the real domain. -->
         <dict>
             <key>CFBundleURLName</key>
-            <string>ph.aqualink.app</string>
+            <string>ph.tubiglink.app</string>
             <key>CFBundleURLSchemes</key>
             <array>
-                <string>aqualink</string>
+                <string>tubiglink</string>
             </array>
         </dict>
     </array>
@@ -79,5 +79,14 @@
     </array>
     <key>UIViewControllerBasedStatusBarAppearance</key>
     <true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>TubigLink uses your location to show the water stations nearest you and, for riders, to let customers follow their delivery.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Riders: TubigLink keeps sharing your location with the customers you are delivering to while the screen is off. Sharing stops when the delivery is complete.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>

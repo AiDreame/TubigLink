@@ -5,18 +5,18 @@ import { Button } from "@/components/ui/button";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "Refund & Cancellation Policy — AquaLink PH",
+  title: "Refund & Cancellation Policy — TubigLink",
   description:
-    "How refunds, issue reports, disputes, and cancellations work for AquaLink PH physical water deliveries.",
+    "How refunds, issue reports, disputes, and cancellations work for TubigLink physical water deliveries.",
 };
 
 const SECTIONS: { heading: string; body: string[] }[] = [
   {
     heading: "What this policy covers",
     body: [
-      "AquaLink PH delivers physical goods: drinking water (purified, mineral, or alkaline) in containers, sold by water refilling stations and delivered to your door by the station's own driver or rider.",
-      "This policy explains when you can cancel an order, how to report a problem with a delivery, how a dispute with a station is resolved, and how refunds are paid. It applies to every order placed through AquaLink PH.",
-      "Refunds are always returned to your original payment method through PayMongo. AquaLink resolves upheld issue reports with refunds, not with re-deliveries or store credit.",
+      "TubigLink delivers physical goods: drinking water (purified, mineral, or alkaline) in containers, sold by water refilling stations and delivered to your door by the station's own driver or rider.",
+      "This policy explains when you can cancel an order, how to report a problem with a delivery, how a dispute with a station is resolved, and how refunds are paid. It applies to every order placed through TubigLink.",
+      "Refunds are always returned to your original payment method through PayMongo. TubigLink resolves upheld issue reports with refunds, not with re-deliveries or store credit.",
     ],
   },
   {
@@ -40,8 +40,8 @@ const SECTIONS: { heading: string; body: string[] }[] = [
     heading: "How a dispute is resolved",
     body: [
       "Once you report an issue, the station has 24 hours to respond. Many problems are settled directly between you and the station at this stage.",
-      "If the station's response does not resolve the issue, the AquaLink team reviews the report, the station's response, and any evidence attached.",
-      "If the report is upheld, you receive a refund to your original payment method through PayMongo. AquaLink resolves upheld reports with refunds, not re-deliveries.",
+      "If the station's response does not resolve the issue, the TubigLink team reviews the report, the station's response, and any evidence attached.",
+      "If the report is upheld, you receive a refund to your original payment method through PayMongo. TubigLink resolves upheld reports with refunds, not re-deliveries.",
       "If the report is rejected, you keep the order and no refund is issued.",
     ],
   },
@@ -49,7 +49,7 @@ const SECTIONS: { heading: string; body: string[] }[] = [
     heading: "Refund timing",
     body: [
       "Approved refunds are issued to your original payment method through PayMongo — the same GCash account, card, or wallet you paid with.",
-      "PayMongo and GCash then take their own processing time to move the funds back to you, which is outside AquaLink's control. The refund appears in your account according to those processing times, not instantly.",
+      "PayMongo and GCash then take their own processing time to move the funds back to you, which is outside TubigLink's control. The refund appears in your account according to those processing times, not instantly.",
       "Because refunds are paid back to the original payment method, we cannot send a refund to a different account, number, or person.",
     ],
   },
@@ -100,7 +100,7 @@ export default function RefundPolicyPage() {
         <p className="text-sm text-muted-foreground">
           Last updated: September 2026. This policy explains cancellations,
           issue reports, disputes, and how refunds are paid for physical water
-          deliveries ordered through AquaLink PH. It is a factual description of
+          deliveries ordered through TubigLink. It is a factual description of
           this app — not legal advice.
         </p>
 

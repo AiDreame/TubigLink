@@ -118,8 +118,8 @@ async function postToWebhook(url: string, payload: unknown): Promise<boolean> {
 const ROLE_LABEL: Record<string, string> = {
   CUSTOMER: "Customer",
   STATION: "Station",
-  ADMIN: "AquaLink Admin",
-  STAFF: "AquaLink Support",
+  ADMIN: "TubigLink Admin",
+  STAFF: "TubigLink Support",
 };
 
 /**
@@ -141,7 +141,7 @@ function ticketContent(issue: {
   const lines = [
     `[ticket:${issue.id}] **New issue report — ${type}**`,
     `**Category:** ${type}`,
-    `**${reporter}:** ${issue.reporterName || "AquaLink user"}`,
+    `**${reporter}:** ${issue.reporterName || "TubigLink user"}`,
     ``,
     `${issue.description || "(no details)"}`,
   ];
@@ -265,7 +265,7 @@ export async function pushTicketStatusChange(
 
 function statusContent(status: string, actorName: string): string {
   const label = status === "CLOSED" ? "Closed" : status === "RESOLVED" ? "Resolved" : status;
-  return `✅ Ticket marked **${label}** by ${actorName || "AquaLink user"}.`;
+  return `✅ Ticket marked **${label}** by ${actorName || "TubigLink user"}.`;
 }
 
 /* ── Phase 2a: one bot-created channel per ticket/dispute ──────────────── */
@@ -382,7 +382,7 @@ export async function ensureTicketChannel(
           name,
           type: 0,
           parent_id: cfg.ticketsCategoryId,
-          topic: `[ticket:${entity.id}] AquaLink support ticket — reply here, it syncs into the app.`,
+          topic: `[ticket:${entity.id}] TubigLink support ticket — reply here, it syncs into the app.`,
         },
       });
       if (!r.ok || !r.json?.id) {

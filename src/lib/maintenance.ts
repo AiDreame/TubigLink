@@ -4,6 +4,7 @@ import {
   DELIVERY_AUTO_CONFIRM_HOURS,
 } from "@/lib/delivery";
 import { applyAutoEscalateMany } from "@/lib/disputes";
+import { purgeDeliveryLocations } from "@/lib/delivery-tracking";
 
 // Scheduled lazy-state convergence (audit I3, owner-approved fix).
 // The 24h delivery auto-confirm fallback and the 24h dispute auto-escalation
@@ -23,6 +24,7 @@ const HOUR_MS = 60 * 60 * 1000;
 export interface MaintenanceResult {
   autoConfirmed: number;
   escalated: number;
+  locationsPurged: number;
 }
 
 /** Apply the 24h auto-confirm fallback to every order that is due. Returns rows changed. */
@@ -59,9 +61,11 @@ async function escalateDueDisputes(): Promise<number> {
  * are untouched (counts drop to 0 on the next pass).
  */
 export async function runScheduledMaintenance(): Promise<MaintenanceResult> {
-  const [autoConfirmed, escalated] = await Promise.all([
+  const [autoConfirmed, escalated, locationsPurged] = await Promise.all([
     autoConfirmDueDeliveries(),
     escalateDueDisputes(),
+    // Live driver positions: never kept after the delivery or once stale.
+    purgeDeliveryLocations().catch(() => 0),
   ]);
-  return { autoConfirmed, escalated };
+  return { autoConfirmed, escalated, locationsPurged };
 }

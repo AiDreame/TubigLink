@@ -539,7 +539,7 @@ export default function AdminStaffPage() {
               Invite Staff Member
             </DialogTitle>
             <DialogDescription>
-              Send an invitation to join the AquaLink PH admin team
+              Send an invitation to join the TubigLink admin team
             </DialogDescription>
           </DialogHeader>
 
@@ -581,7 +581,7 @@ export default function AdminStaffPage() {
               <Label htmlFor="inviteMessage">Personal Message (optional)</Label>
               <Textarea
                 id="inviteMessage"
-                placeholder="Hi! I'd like to invite you to join the AquaLink PH admin team..."
+                placeholder="Hi! I'd like to invite you to join the TubigLink admin team..."
                 value={inviteMessage}
                 onChange={(e) => setInviteMessage(e.target.value)}
                 rows={3}

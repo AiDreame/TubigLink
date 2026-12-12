@@ -113,7 +113,7 @@ export function ReportIssueDialog({
           <DialogHeader>
             <DialogTitle>Issue reported</DialogTitle>
             <DialogDescription>
-              Thanks — we&apos;ve received your report. AquaLink support will reply in the
+              Thanks — we&apos;ve received your report. TubigLink support will reply in the
               conversation below; any replies from the support team appear there.
             </DialogDescription>
           </DialogHeader>

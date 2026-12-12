@@ -23,7 +23,7 @@ export function isNativePlatform(): boolean {
  * Open the PayMongo GCash checkout URL.
  *
  * - Native: opens in the in-app browser (system browser / custom tab) so the
- *   return redirect can fire as an intent (aqualink://) back into the app.
+ *   return redirect can fire as an intent (tubiglink://) back into the app.
  * - Web: unchanged behavior — full-page navigation to the hosted checkout.
  *
  * Returns true when it opened the in-app browser (callers may want to register

@@ -166,7 +166,7 @@ export default function DisputesPage() {
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
               Order #{selected.orderId.slice(0, 8).toUpperCase()} — your reply is shown to the
-              customer and the AquaLink team.
+              customer and the TubigLink team.
             </p>
             <Textarea
               className="mt-4 min-h-32 w-full rounded-xl border p-3 text-sm"

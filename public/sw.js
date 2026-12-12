@@ -1,4 +1,4 @@
-// AquaLink PH — Service Worker for PWA support
+// TubigLink — Service Worker for PWA support
 const CACHE_NAME = "aqualink-v1";
 
 // Assets to cache on install

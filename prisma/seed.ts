@@ -18,7 +18,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log("🌱 Seeding AquaLink PH database...");
+  console.log("🌱 Seeding TubigLink database...");
 
   // ─── Clean existing data ──────────────────────
   await prisma.notification.deleteMany();
@@ -36,7 +36,7 @@ async function main() {
 
   const admin = await prisma.user.create({
     data: {
-      name: "Admin AquaLink",
+      name: "Admin TubigLink",
       phone: "09170000001",
       email: "admin@aqualink.ph",
       password,
@@ -906,7 +906,7 @@ async function main() {
         {
           userId: bellCustomer.id,
           type: "SYSTEM",
-          title: "Welcome to AquaLink!",
+          title: "Welcome to TubigLink!",
           body: "You'll get notified here when your orders move or your water is on the way.",
           link: "/orders",
         },

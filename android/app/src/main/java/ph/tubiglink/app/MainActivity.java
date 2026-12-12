@@ -1,4 +1,4 @@
-package ph.aqualink.app;
+package ph.tubiglink.app;
 
 import com.getcapacitor.BridgeActivity;
 

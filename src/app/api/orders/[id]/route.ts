@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { clearDeliveryLocation } from "@/lib/delivery-tracking";
 import { createNotification } from "@/lib/notifications";
 import { applyDeliveryAutoConfirm } from "@/lib/delivery";
 import { recordAudit } from "@/lib/audit";
@@ -132,6 +133,9 @@ export async function PUT(
         station: { select: { name: true } },
       },
     });
+
+    // Live location is only kept while the order is out for delivery.
+    if (status !== "OUT_FOR_DELIVERY") await clearDeliveryLocation(order.id).catch(() => {});
 
     void recordAudit({ actor: { id: userId, role: user.role || "CUSTOMER" }, action: "order.status_change", entityType: "order", entityId: order.id, details: { before: currentOrder.status, after: status, stationId: currentOrder.stationId } });
     // Notify the customer about status change

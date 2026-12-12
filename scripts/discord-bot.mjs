@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AquaLink PH — Discord support-bot listener (two-way bridge, Aug 18;
+ * TubigLink — Discord support-bot listener (two-way bridge, Aug 18;
  * per-ticket channels Phase 2a, Sep 9).
  *
  * A small, dependency-free, long-lived process (Node >= 22: global WebSocket +
@@ -439,7 +439,7 @@ function connect(attempt) {
           d: {
             token: TOKEN,
             intents: INTENTS,
-            properties: { $os: "linux", $browser: "aqualink-support-bot", $device: "aqualink-support-bot" },
+            properties: { $os: "linux", $browser: "tubiglink-support-bot", $device: "tubiglink-support-bot" },
           },
         })
       );

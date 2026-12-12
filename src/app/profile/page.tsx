@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { signOut } from "@/lib/sign-out";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MESSAGES, APP_NAME } from "@/lib/constants";
@@ -105,7 +106,7 @@ export default function ProfilePage() {
           </Avatar>
           
           <div className="text-center mt-4">
-            <h1 className="text-2xl font-bold text-foreground">{user?.name || "AquaLink User"}</h1>
+            <h1 className="text-2xl font-bold text-foreground">{user?.name || "TubigLink User"}</h1>
             <p className="text-muted-foreground text-sm flex items-center justify-center gap-1 mt-1">
               <Smartphone className="h-3 w-3" aria-hidden="true" />
               {(user as any)?.phone || "No phone linked"}

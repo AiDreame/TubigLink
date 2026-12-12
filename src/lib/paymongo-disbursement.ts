@@ -186,9 +186,9 @@ export async function createWalletTransaction(
           bank_account_number: input.target.accountNumber,
           bank_code: String(bankId),
         },
-        description: `AquaLink station payout ${input.idempotencyKey}`,
+        description: `TubigLink station payout ${input.idempotencyKey}`,
         ...(input.callbackUrl ? { callback_url: input.callbackUrl } : {}),
-        purpose: `AquaLink weekly payout ${input.idempotencyKey}`,
+        purpose: `TubigLink weekly payout ${input.idempotencyKey}`,
       },
     },
   };
