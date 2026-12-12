@@ -55,3 +55,8 @@ public/uploads/
 # Misc
 *.tsbuildinfo
 next-env.d.ts
+
+# Local build/server logs
+build-log.txt
+server-log.txt
+build-output.txt

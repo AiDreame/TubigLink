@@ -62,5 +62,5 @@ export async function POST(req: NextRequest) {
       link: "/dashboard/orders",
     });
     void recordAudit({ actor: { id: user.id, role: user.role || "CUSTOMER" }, action: "order.create", entityType: "order", entityId: order.id, details: { stationId, total, paymentMethod: method, items: orderItems.length } });
-    return NextResponse.json({ success: true, data: order, ...(method === "GCASH" ? { nextAction: "INITIALIZE_PAYMENT" } : {}) }, { status: 201 });  } catch (error) { console.error("Order creation error:", error); return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Failed to create order" }, { status: 500 }); }
+    return NextResponse.json({ success: true, data: order, ...(method === "GCASH" ? { nextAction: "INITIALIZE_PAYMENT" } : {}) }, { status: 201 });  } catch (error) { console.error("Order creation error:", error); const message = error instanceof Error ? error.message : "Failed to create order"; return NextResponse.json({ success: false, error: message }, { status: message === "Invalid product quantity" ? 400 : 500 }); }
 }

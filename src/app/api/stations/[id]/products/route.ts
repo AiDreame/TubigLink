@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { authorizeDashboardStation, isAuthorizedStation } from "@/lib/station-auth";
 
 // GET /api/stations/[id]/products — Get all products for a station
 export async function GET(
@@ -28,10 +29,17 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
+    // Only the station's owner, manager/admin staff, or a site admin may add products.
+    const auth = await authorizeDashboardStation(params.id);
+    if (!isAuthorizedStation(auth)) return auth;
+    if (auth.stationId !== params.id) {
+      return NextResponse.json({ error: "Access denied" }, { status: 403 });
+    }
+
     const body = await req.json();
     const { name, type, size, price, stock, description } = body;
 
-    if (!name || !price) {
+    if (!name || typeof price !== "number" || price <= 0) {
       return NextResponse.json(
         { error: "Product name and price are required" },
         { status: 400 }
