@@ -24,7 +24,7 @@ cp .env.example .env
 ```bash
 npx prisma generate      # Generate Prisma client
 npx prisma db push       # Push schema to SQLite
-npx tsx prisma/seed.ts   # Seed with PH test data
+npx tsx prisma/seed.ts   # Seed with PH test data (local only; refuses in production, add --force to reseed)
 ```
 
 ### 4. Run

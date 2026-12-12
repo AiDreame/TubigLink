@@ -4,6 +4,20 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
+  // This script DELETES every user, station and order, then creates demo
+  // accounts that all share the password "password123" (including an ADMIN).
+  // Never let it run against a live database by accident.
+  if (process.env.NODE_ENV === "production") {
+    console.error("❌ Refusing to seed: NODE_ENV is production. The seed wipes all data and creates demo accounts with a shared password.");
+    process.exit(1);
+  }
+  const existingUsers = await prisma.user.count();
+  if (existingUsers > 0 && !process.argv.includes("--force")) {
+    console.error(`❌ Refusing to seed: the database already has ${existingUsers} user(s) and seeding deletes them all.`);
+    console.error("   If this is a local test database, run again with --force (npm run db:seed -- --force).");
+    process.exit(1);
+  }
+
   console.log("🌱 Seeding AquaLink PH database...");
 
   // ─── Clean existing data ──────────────────────

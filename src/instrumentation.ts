@@ -37,6 +37,18 @@ async function maintenanceTick() {
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   if (process.env.NEXT_PHASE === "phase-production-build") return;
+
+  const { checkConfig } = await import("@/lib/config-check");
+  const { errors, warnings } = checkConfig();
+  for (const w of warnings) console.warn(`[config] WARNING: ${w}`);
+  if (errors.length) {
+    for (const e of errors) console.error(`[config] ERROR: ${e}`);
+    if (process.env.NODE_ENV === "production") {
+      console.error("[config] Refusing to start: fix the settings above in the server's .env, then start again.");
+      process.exit(1);
+    }
+  }
+
   console.log(`[maintenance] scheduler started (${MAINTENANCE_INTERVAL_MS / 60000}m interval)`);
   setInterval(() => {
     void maintenanceTick();
