@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
           phone: phone || staff.email.substring(0, 10).replace(/[^0-9]/g, "").padStart(11, "0"),
           name,
           password: hashedPassword,
-          role: "PROVIDER", // Staff members are providers for auth purposes
+          role: "CUSTOMER", // Station access comes from the StationStaff membership, not the account role (PROVIDER would let staff open stations of their own)
           isVerified: true,
         },
       });
@@ -87,7 +87,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    void recordAudit({ actor: { id: user.id, role: "PROVIDER" }, action: "staff.accept", entityType: "staff", entityId: updatedStaff.id, details: { stationId: staff.stationId, stationName: staff.station.name } });
+    void recordAudit({ actor: { id: user.id, role: user.role }, action: "staff.accept", entityType: "staff", entityId: updatedStaff.id, details: { stationId: staff.stationId, stationName: staff.station.name } });
     return NextResponse.json({
       success: true,
       data: {

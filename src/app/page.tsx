@@ -341,11 +341,7 @@ export default function HomePage() {
                         </Button>
                       </div>
                       <div className="flex items-center gap-2 mt-2">
-                        <p className="text-xs text-blue-200 flex items-center gap-1">
-                          <MapPin className="h-3 w-3" />
-                          Service area: {isNationwide ? "Nationwide" : areaShort}
-                        </p>
-                        <span className="text-blue-300 text-xs">•</span>
+                        {/* The selector already reads "Service area: …"; showing it twice was redundant. */}
                         <CitySelector variant="hero" />
                       </div>
                     </form>

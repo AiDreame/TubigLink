@@ -201,7 +201,7 @@ export async function PUT(req: NextRequest) {
     // Validate the order exists, is recurring, and belongs to the session user
     const existing = await prisma.order.findUnique({
       where: { id },
-      select: { id: true, orderType: true, userId: true },
+      select: { id: true, orderType: true, userId: true, stationId: true },
     });
 
     if (!existing || existing.userId !== userId) {
@@ -253,13 +253,22 @@ export async function PUT(req: NextRequest) {
 
     // If items are being updated, recalculate and replace
     if (items?.length) {
+      if (!Array.isArray(items) || items.length > 50) {
+        return NextResponse.json({ success: false, error: "Invalid items" }, { status: 400 });
+      }
       let subtotal = 0;
       const orderItems = [];
       for (const item of items) {
+        if (!Number.isInteger(item?.quantity) || item.quantity < 1 || item.quantity > 100) {
+          return NextResponse.json(
+            { success: false, error: "Each item quantity must be a whole number from 1 to 100" },
+            { status: 400 }
+          );
+        }
         const product = await prisma.product.findUnique({
           where: { id: item.productId },
         });
-        if (!product || !product.isAvailable) {
+        if (!product || !product.isAvailable || product.stationId !== existing.stationId) {
           return NextResponse.json(
             { success: false, error: `Product ${item.productId} is not available` },
             { status: 400 }

@@ -29,8 +29,9 @@ export async function authorizeDashboardStation(
       orderBy: { id: "asc" },
       select: { id: true },
     });
-    if (!station) return NextResponse.json({ error: "Access denied" }, { status: 403 });
-    return { stationId: station.id, session };
+    if (station) return { stationId: station.id, session };
+    // No owned station: fall through to the staff check below. Staff accounts
+    // created before Dec 2026 were given the PROVIDER role.
   }
 
   // Only active manager/admin staff receive dashboard access. Staff membership is

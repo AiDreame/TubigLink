@@ -3,10 +3,10 @@ const path = require("path");
 
 const nextConfig = {
   experimental: { instrumentationHook: true },
+  // No remote image hosts: the app does not use next/image with external URLs,
+  // and a wildcard host turned /_next/image into an open image proxy.
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "**" },
-    ],
+    remotePatterns: [],
   },
   // Serve uploaded files from /uploads/ path
   async rewrites() {
